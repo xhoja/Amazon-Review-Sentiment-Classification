@@ -15,11 +15,11 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 
 | # | Model | Family | Input | Difficulty *on this dataset* |
 |---|---|---|---|---|
-| 1 | Multinomial Naive Bayes | Classical | Bag of Words | ★★☆☆☆ (but it comes with reqs 1–16: data, EDA, SHAP, ROC) |
-| 2 | Logistic Regression | Classical | Bag of Words | ★☆☆☆☆ (reuses the NB pipeline) |
-| 3 | SVM | Classical | Bag of Words | ★★☆☆☆ (no `predict_proba` by default, so ROC/SHAP take care) |
-| 4 | LSTM from scratch | Deep learning | Token IDs, length 165 | ★★★★★ (hardest, see below) |
-| 5 | BERT fine-tuning | Transfer learning | WordPiece | ★★★☆☆ (short code, needs GPU/MPS/Colab, will score high) |
+| 1 | Multinomial Naive Bayes | Classical | Bag of Words | 2/5 (but it comes with reqs 1–16: data, EDA, SHAP, ROC) |
+| 2 | Logistic Regression | Classical | Bag of Words | 1/5 (reuses the NB pipeline) |
+| 3 | SVM | Classical | Bag of Words | 2/5 (no `predict_proba` by default, so ROC/SHAP take care) |
+| 4 | LSTM from scratch | Deep learning | Token IDs, length 165 | 5/5 (hardest, see below) |
+| 5 | BERT fine-tuning | Transfer learning | WordPiece | 3/5 (short code, needs GPU/MPS/Colab, will score high) |
 
 Shared non-model work: **data and EDA** (reqs 1–8) and the **final report** (abstract, comparison, limitations).
 
@@ -53,27 +53,27 @@ Put your initials in the **Votes** column.
 
 ## Difficulty ranking — read before you vote or claim
 
-Scale: ★ = easy … ★★★★★ = hardest. The ratings consider coding effort, compute needs, how many requirements must be **explained**, and how this dataset behaves (small, short sentences, many rare words).
+Scale: 1/5 = easy, 5/5 = hardest. The ratings consider coding effort, compute needs, how many requirements must be **explained**, and how this dataset behaves (small, short sentences, many rare words).
 
 ### Options, from most even to least even
 
 | Rank | Option | Track difficulties (A / B / C) | Gap between hardest and easiest track |
 |---|---|---|---|
-| 1 (most even) | **Option 3** | ★★★½ / ★★★★ / ★★½ | 1½ stars |
-| 2 | **Option 2** | ★★★ / ★★★★½ / ★★½ | 2 stars |
-| 3 (least even) | **Option 1** | ★★★ / ★★½ / ★★★★★ | 2½ stars |
+| 1 (most even) | **Option 3** | 3.5/5 / 4/5 / 2.5/5 | 1½ stars |
+| 2 | **Option 2** | 3/5 / 4.5/5 / 2.5/5 | 2 stars |
+| 3 (least even) | **Option 1** | 3/5 / 2.5/5 / 5/5 | 2½ stars |
 
 ### All tracks, from hardest to easiest
 
 | Rank | Track | Difficulty | Why |
 |---|---|---|---|
-| 1 | **Option 1 · C**: LSTM + BERT | ★★★★★ | Two deep learning models, PyTorch from scratch and Hugging Face, needs GPU/MPS/Colab, the LSTM traps above, and the most "explain it" requirements |
-| 2 | **Option 2 · B**: LR + SVM + LSTM | ★★★★½ | The full LSTM, plus two classical models to tune, explain with SHAP and evaluate. Switches between scikit-learn and PyTorch |
-| 3 | **Option 3 · B**: SVM + LSTM | ★★★★ | The full LSTM plus one classical model. Has to rebuild the Bag-of-Words setup for the SVM separately from LR |
-| 4 | **Option 3 · A**: Data + EDA + NB + LR | ★★★½ | Requirements 1–16 (the most written answers and plots) plus a second classical model |
-| 5 | **Options 1 & 2 · A**: Data + EDA + NB | ★★★ | Many requirements and plots, but simple models. Sets the pipeline the others copy, so they should start early |
-| 6 | **Option 1 · B**: LR + SVM + final report | ★★½ | Reuses A's pipeline. The work is mostly careful writing: abstract, comparison, limitations |
-| 7 | **Options 2 & 3 · C**: BERT + final report | ★★½ | BERT is about 50 lines with Hugging Face and will score highest. Needs GPU/MPS/Colab. The rest is report writing |
+| 1 | **Option 1 · C**: LSTM + BERT | 5/5 | Two deep learning models, PyTorch from scratch and Hugging Face, needs GPU/MPS/Colab, the LSTM traps above, and the most "explain it" requirements |
+| 2 | **Option 2 · B**: LR + SVM + LSTM | 4.5/5 | The full LSTM, plus two classical models to tune, explain with SHAP and evaluate. Switches between scikit-learn and PyTorch |
+| 3 | **Option 3 · B**: SVM + LSTM | 4/5 | The full LSTM plus one classical model. Has to rebuild the Bag-of-Words setup for the SVM separately from LR |
+| 4 | **Option 3 · A**: Data + EDA + NB + LR | 3.5/5 | Requirements 1–16 (the most written answers and plots) plus a second classical model |
+| 5 | **Options 1 & 2 · A**: Data + EDA + NB | 3/5 | Many requirements and plots, but simple models. Sets the pipeline the others copy, so they should start early |
+| 6 | **Option 1 · B**: LR + SVM + final report | 2.5/5 | Reuses A's pipeline. The work is mostly careful writing: abstract, comparison, limitations |
+| 7 | **Options 2 & 3 · C**: BERT + final report | 2.5/5 | BERT is about 50 lines with Hugging Face and will score highest. Needs GPU/MPS/Colab. The rest is report writing |
 
 > Everyone must still understand **all** parts: the professor may question anyone about anything, and grades can differ within the group.
 
@@ -107,7 +107,7 @@ Scale: ★ = easy … ★★★★★ = hardest. The ratings consider coding eff
 
 ## Shared responsibilities (everyone)
 
-- [ ] ⛔ **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
+- [ ] **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
 - [ ] Read Lecture 4 slides 71–111 and `docs/First_project.pdf`
 - [ ] Use `load_splits()` and `save_results()` — never re-split, never tune on test
 - [ ] Review one teammate's notebook before merge

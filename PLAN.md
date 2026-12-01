@@ -1,6 +1,6 @@
 # Project Plan
 
-> ⛔ **Non-negotiable (professor):** the classical models (NB, LR, SVM) **must use Bag of Words** (`CountVectorizer`).
+> **Non-negotiable (professor):** the classical models (NB, LR, SVM) **must use Bag of Words** (`CountVectorizer`).
 > TF-IDF, bigrams and similar may appear only as clearly labelled *extra* experiments, never instead of BoW.
 
 ## 1. Requirements → owner

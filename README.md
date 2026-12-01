@@ -8,11 +8,11 @@ Course: Natural Language Processing (Prof. Nikolin Prenga) · **Deadline: 11 Dec
 > classical models (Naive Bayes, Logistic Regression, SVM) with deep learning (LSTM from scratch, fine-tuned BERT).
 > The professor cares more about **method, choices and interpretation** than raw accuracy.
 
-👉 **Pick your part in [`TASKS.md`](TASKS.md)** · Full plan & timeline in [`PLAN.md`](PLAN.md)
+**Pick your part in [`TASKS.md`](TASKS.md)** · Full plan & timeline in [`PLAN.md`](PLAN.md)
 
 ---
 
-## ⛔ Non-negotiable rule: Bag of Words
+## Non-negotiable rule: Bag of Words
 
 The professor said explicitly: **the only thing we cannot negotiate is using Bag of Words.**
 
@@ -48,7 +48,7 @@ from src.data import load_splits
 train, val, test = load_splits()           # DataFrames: orig_index, text, label, text_raw
 ```
 
-⚠️ Do **not** re-split or regenerate. Do **not** touch `test` for tuning.
+Warning: Do **not** re-split or regenerate. Do **not** touch `test` for tuning.
 
 ## Saving results (so the final comparison is automatic)
 
