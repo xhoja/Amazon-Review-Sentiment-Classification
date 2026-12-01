@@ -45,9 +45,37 @@ Put your initials in the **Votes** column.
 
 | Option | A | B | C | Balance | Votes |
 |---|---|---|---|---|---|
-| **1. By model family** | Data + EDA + **NB** | **LR + SVM** + final report | **LSTM + BERT** | C is heaviest | |
-| **2. Balanced** | Data + EDA + **NB** | **LR + SVM + LSTM** | **BERT** + final report | Most even | |
-| **3. By model count (2/2/1)** | Data + EDA + **NB + LR** | **SVM + LSTM** | **BERT** + final report | LR and SVM split apart (duplicated setup) | |
+| **1. By model family** | Data + EDA + **NB** | **LR + SVM** + final report | **LSTM + BERT** | Uneven: C is much heavier | |
+| **2. LSTM with the classical models** | Data + EDA + **NB** | **LR + SVM + LSTM** | **BERT** + final report | Uneven: B is much heavier | |
+| **3. By model count (2/2/1)** | Data + EDA + **NB + LR** | **SVM + LSTM** | **BERT** + final report | Most even, but LR and SVM are split apart (duplicated setup) | |
+
+---
+
+## Difficulty ranking — read before you vote or claim
+
+Scale: ★ = easy … ★★★★★ = hardest. The ratings consider coding effort, compute needs, how many requirements must be **explained**, and how this dataset behaves (small, short sentences, many rare words).
+
+### Options, from most even to least even
+
+| Rank | Option | Track difficulties (A / B / C) | Gap between hardest and easiest track |
+|---|---|---|---|
+| 1 (most even) | **Option 3** | ★★★½ / ★★★★ / ★★½ | 1½ stars |
+| 2 | **Option 2** | ★★★ / ★★★★½ / ★★½ | 2 stars |
+| 3 (least even) | **Option 1** | ★★★ / ★★½ / ★★★★★ | 2½ stars |
+
+### All tracks, from hardest to easiest
+
+| Rank | Track | Difficulty | Why |
+|---|---|---|---|
+| 1 | **Option 1 · C**: LSTM + BERT | ★★★★★ | Two deep learning models, PyTorch from scratch and Hugging Face, needs GPU/MPS/Colab, the LSTM traps above, and the most "explain it" requirements |
+| 2 | **Option 2 · B**: LR + SVM + LSTM | ★★★★½ | The full LSTM, plus two classical models to tune, explain with SHAP and evaluate. Switches between scikit-learn and PyTorch |
+| 3 | **Option 3 · B**: SVM + LSTM | ★★★★ | The full LSTM plus one classical model. Has to rebuild the Bag-of-Words setup for the SVM separately from LR |
+| 4 | **Option 3 · A**: Data + EDA + NB + LR | ★★★½ | Requirements 1–16 (the most written answers and plots) plus a second classical model |
+| 5 | **Options 1 & 2 · A**: Data + EDA + NB | ★★★ | Many requirements and plots, but simple models. Sets the pipeline the others copy, so they should start early |
+| 6 | **Option 1 · B**: LR + SVM + final report | ★★½ | Reuses A's pipeline. The work is mostly careful writing: abstract, comparison, limitations |
+| 7 | **Options 2 & 3 · C**: BERT + final report | ★★½ | BERT is about 50 lines with Hugging Face and will score highest. Needs GPU/MPS/Colab. The rest is report writing |
+
+> Everyone must still understand **all** parts: the professor may question anyone about anything, and grades can differ within the group.
 
 ---
 
