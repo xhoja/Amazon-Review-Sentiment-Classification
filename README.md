@@ -12,6 +12,16 @@ Course: Natural Language Processing (Prof. Nikolin Prenga) · **Deadline: 11 Dec
 
 ---
 
+## ⛔ Non-negotiable rule: Bag of Words
+
+The professor said explicitly: **the only thing we cannot negotiate is using Bag of Words.**
+
+- **NB, Logistic Regression and SVM must use Bag of Words**: `sklearn.feature_extraction.text.CountVectorizer` (raw word counts).
+- **Do not replace it** with TF-IDF, word embeddings, etc. Extra experiments (for example TF-IDF or bigrams) are allowed only
+  **in addition to** the BoW models, clearly labelled as extras, and never as the main reported model.
+- Fit the vectorizer on **train only** while tuning, then **refit on train+val** for the final model (requirement 11).
+- LSTM and BERT use sequence representations (token IDs / WordPiece), as the PDF requires. That is expected and fine.
+
 ## Dataset
 
 - `data/Amazon_Dataset.csv` — 1,000 sentences, columns `text`, `label`.

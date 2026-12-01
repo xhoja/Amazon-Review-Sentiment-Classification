@@ -107,6 +107,7 @@ Scale: ★ = easy … ★★★★★ = hardest. The ratings consider coding eff
 
 ## Shared responsibilities (everyone)
 
+- [ ] ⛔ **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
 - [ ] Read Lecture 4 slides 71–111 and `docs/First_project.pdf`
 - [ ] Use `load_splits()` and `save_results()` — never re-split, never tune on test
 - [ ] Review one teammate's notebook before merge

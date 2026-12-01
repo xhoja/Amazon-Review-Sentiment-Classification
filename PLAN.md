@@ -1,5 +1,8 @@
 # Project Plan
 
+> ⛔ **Non-negotiable (professor):** the classical models (NB, LR, SVM) **must use Bag of Words** (`CountVectorizer`).
+> TF-IDF, bigrams and similar may appear only as clearly labelled *extra* experiments, never instead of BoW.
+
 ## 1. Requirements → owner
 
 Numbers refer to `docs/First_project.pdf`.
@@ -11,7 +14,7 @@ Numbers refer to `docs/First_project.pdf`.
 | 1 | Read about the dataset | UCI Sentiment Labelled Sentences, Kotzias et al. 2015. Write 1 short paragraph. |
 | 2 | Remove HTML tags | `src/data.clean_html` already exists — **you own it and must explain it**. Show before/after for a few rows; count affected rows (100). |
 | 3 | Class distribution + balanced? | Bar plot. 500/500. Explain *why* it matters (accuracy misleading if imbalanced, stratification, metric choice). |
-| 4 | Bag of Words | `CountVectorizer`. Fit **only on train**. Show vocab size, sparsity, example vector. |
+| 4 | Bag of Words **(mandatory)** | `CountVectorizer`. Fit **only on train**. Show vocab size, sparsity, example vector. Explain your choices (lowercase, token pattern, stop words kept or removed — careful: removing stop words drops "not", "no", which matter for sentiment). |
 | 5 | Descriptive stats + visualisation | Sentence length (words/chars) per class (hist/box), top-N words per class (with/without stopwords), word cloud optional, vocab overlap. |
 | 6 | "Most important step before training?" | Answer: **splitting the data / preventing data leakage** (test set untouched, vectorizer fit on train only). Justify. |
 | 7 | Stratified train/val/test | Already in `data/splits/`. Explain 70/15/15 choice and show class counts per split. |
@@ -27,7 +30,7 @@ Numbers refer to `docs/First_project.pdf`.
 
 | # | Requirement | Notes / tips |
 |---|---|---|
-| 17 | Logistic Regression | Same BoW pipeline & splits. Tune `C` (e.g. `[0.01, 0.1, 1, 10, 100]`), maybe `penalty`. |
+| 17 | Logistic Regression | **Same BoW (`CountVectorizer`) pipeline** & splits. Tune `C` (e.g. `[0.01, 0.1, 1, 10, 100]`), maybe `penalty`. |
 | 17 | SVM | `LinearSVC` or `SVC(kernel="linear")`. Tune `C`. For ROC use `decision_function` scores; for probabilities use `CalibratedClassifierCV` or `SVC(probability=True)`. |
 | 17 | Full procedure for both | val tuning → refit on train+val → test confusion matrix, report, ROC/AUC, SHAP (`shap.LinearExplainer`) on a false positive. |
 | 17 | Compare 3 classical models | Table + combined ROC. Discuss *why* NB may win on tiny data. |
@@ -93,7 +96,7 @@ No one is blocked: splits are already frozen. Track B can start LR/SVM immediate
 
 - Very small dataset (1,000 sentences, 150 test) → high variance of metrics; one wrong prediction = 0.67 % accuracy.
 - Single split; could use k-fold CV for more robust tuning.
-- BoW ignores word order & negation ("not good"); could try bigrams / TF-IDF.
+- BoW ignores word order & negation ("not good"). Possible improvements (bigrams, TF-IDF) go in the *discussion* or as labelled extra experiments; the main classical models stay BoW (professor's rule).
 - LSTM trained from scratch with 700 examples → overfitting; pretrained embeddings (GloVe) would help.
 - Sequence length 165 ≫ real sentence length → mostly padding.
 - Domain: cell-phone accessories only; sarcasm is hard for all models.
