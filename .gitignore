@@ -1,0 +1,23 @@
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# Models & large artifacts
+*.pt
+*.pth
+*.bin
+*.safetensors
+checkpoints/
+runs/
+wandb/
+
+# macOS
+.DS_Store
+Icon?
+
+# Private / course material not ours to redistribute
+Screenshot*.png
