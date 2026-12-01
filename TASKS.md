@@ -59,9 +59,9 @@ Scale: 1/5 = easy, 5/5 = hardest. The ratings consider coding effort, compute ne
 
 | Rank | Option | Track difficulties (A / B / C) | Gap between hardest and easiest track |
 |---|---|---|---|
-| 1 (most even) | **Option 3** | 3.5/5 / 4/5 / 2.5/5 | 1½ stars |
-| 2 | **Option 2** | 3/5 / 4.5/5 / 2.5/5 | 2 stars |
-| 3 (least even) | **Option 1** | 3/5 / 2.5/5 / 5/5 | 2½ stars |
+| 1 (most even) | **Option 3** | 3.5/5 / 4/5 / 2.5/5 | 1.5 points |
+| 2 | **Option 2** | 3/5 / 4.5/5 / 2.5/5 | 2 points |
+| 3 (least even) | **Option 1** | 3/5 / 2.5/5 / 5/5 | 2.5 points |
 
 ### All tracks, from hardest to easiest
 
