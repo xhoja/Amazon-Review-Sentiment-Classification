@@ -1,4 +1,4 @@
-# Amazon Review Sentiment Classification — NLP Project 1
+# Amazon Review Sentiment Classification
 
 Course: Natural Language Processing (Prof. Nikolin Prenga) · **Deadline: 11 December 2026** · Weight: 30–40 pts
 
@@ -88,7 +88,8 @@ Model names: `naive_bayes`, `logistic_regression`, `svm`, `lstm`, `bert`.
 ## Setup
 
 ```bash
-git clone <repo-url> && cd NLP_Project_1
+git clone https://github.com/xhoja/Amazon-Review-Sentiment-Classification.git
+cd Amazon-Review-Sentiment-Classification
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 jupyter lab
