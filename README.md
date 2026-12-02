@@ -2,7 +2,7 @@
 
 Course: Natural Language Processing (Prof. Nikolin Prenga) · **Deadline: 11 December 2026** · Weight: 30–40 pts
 
-**Team:** Xhoi Ikonomi · Parashqevi Klimi · Fabjan Lika
+**Team:** Xhoi Ikonomi · Parashqevi Klimi · Fabian Lika
 
 > **Goal:** predict whether an Amazon product review sentence is **positive (1)** or **negative (0)**, comparing
 > classical models (Naive Bayes, Logistic Regression, SVM) with deep learning (LSTM from scratch, fine-tuned BERT).
@@ -67,21 +67,25 @@ Model names: `naive_bayes`, `logistic_regression`, `svm`, `lstm`, `bert`.
 ```
 ├── README.md            ← you are here
 ├── PLAN.md              ← requirements → tasks, timeline, conventions
-├── TASKS.md             ← pick your track here
+├── TASKS.md             ← who does what + progress checklist
 ├── requirements.txt
 ├── data/
 │   ├── Amazon_Dataset.csv
 │   └── splits/          ← frozen train/val/test (DO NOT regenerate)
 ├── docs/First_project.pdf
+├── tests/               ← python -m pytest -q
 ├── src/
-│   ├── data.py          ← clean_html, load_splits (shared)
+│   ├── data.py          ← load_splits (shared)
+│   ├── preprocess.py    ← clean_text, tokenizer, make_vectorizer (shared, Track B)
 │   └── results.py       ← save_results, load_all_results (shared)
 ├── notebooks/
-│   ├── 01_data_eda_naive_bayes.ipynb   ← Track A
-│   ├── 02_logreg_svm.ipynb             ← Track B
-│   ├── 03_lstm.ipynb                   ← Track C
-│   ├── 04_bert.ipynb                   ← Track C
-│   └── 05_final_report.ipynb           ← Track B leads, everyone contributes
+│   ├── 01_data_preprocessing.ipynb     ← Track B (Xhoi Ikonomi)
+│   ├── 02_naive_bayes.ipynb            ← Track A (Parashqevi Klimi)
+│   ├── 03_logreg.ipynb                 ← Track A (Parashqevi Klimi)
+│   ├── 04_svm.ipynb                    ← Track B (Xhoi Ikonomi)
+│   ├── 05_lstm.ipynb                   ← Track B (Xhoi Ikonomi)
+│   ├── 06_bert.ipynb                   ← Track C (Fabian Lika)
+│   └── 07_final_report.ipynb           ← Track C leads, everyone contributes
 └── results/             ← metrics JSON, test predictions, figures/
 ```
 
@@ -99,7 +103,8 @@ BERT fine-tuning on 700 sentences runs fine on Apple Silicon (`mps`), or use Goo
 
 ## Git workflow
 
-- One branch per track: `track-a-nb`, `track-b-lr-svm`, `track-c-dl`.
+- One branch per track: `track-a-nb-lr`, `track-b-data-svm-lstm`, `track-c-bert-report`.
+- Only edit the notebooks of your own track (see `TASKS.md`).
 - Commit often; open a Pull Request into `main`; one teammate glances at it before merging.
 - **Clear notebook outputs before committing** if they are huge (BERT logs), or keep only the final run.
 - Never commit `.venv/`, model checkpoints (`*.pt`, `*.bin`, `*.safetensors`) — they are git-ignored.

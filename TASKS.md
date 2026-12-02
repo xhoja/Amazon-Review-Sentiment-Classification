@@ -1,11 +1,17 @@
-# Pick Your Track
+# Who Does What
 
-Two steps:
-1. **Vote** for how we split the work (Step 1).
-2. **Claim** one track inside the option that wins (Step 2). First come, first served.
+**Decided:** Option 3, split by model count (2 / 2 / 1), with all data preparation (reqs 1–8) moved to Track B. Details for each requirement are in [`PLAN.md`](PLAN.md).
 
-Write your name, commit and push (or post in the group chat and someone updates this file).
-Details for each requirement are in [`PLAN.md`](PLAN.md).
+| Track | Owner | Scope | Notebook(s) | Branch | Difficulty |
+|---|---|---|---|---|---|
+| **A** | **Parashqevi Klimi** | **Naive Bayes + Logistic Regression** (reqs 9–16 + LR part of 17) | `02_naive_bayes.ipynb`, `03_logreg.ipynb` | `track-a-nb-lr` | 2.5/5 |
+| **B** | **Xhoi Ikonomi** | **Data & preprocessing** (reqs 1–8: dataset, HTML cleaning, class balance, Bag of Words, descriptive statistics, split, training strategy) **+ SVM + LSTM** (SVM part of 17 + L1–L10) | `01_data_preprocessing.ipynb`, `04_svm.ipynb`, `05_lstm.ipynb` | `track-b-data-svm-lstm` | 5/5 |
+| **C** | **Fabian Lika** | **BERT** + classical comparison + final report | `06_bert.ipynb`, `07_final_report.ipynb` | `track-c-bert-report` | 2.5/5 |
+
+Naive Bayes is a model, so it is separated from the data work: notebook 01 covers only data preparation (Lecture 4, slides 9, 11, 71–76) and notebooks 02–06 are one model each.
+
+Each notebook has exactly one owner, so nobody edits another person's `.ipynb` (notebook merge conflicts are painful).
+Every classical notebook (02 NB, 03 LR, 04 SVM) builds its own `CountVectorizer` with the **same settings** as notebook 01.
 
 ---
 
@@ -13,15 +19,19 @@ Details for each requirement are in [`PLAN.md`](PLAN.md).
 
 There are **5 models** (the lecture's from-scratch Transformer is not required for our project):
 
-| # | Model | Family | Input | Difficulty *on this dataset* |
+| # | Model | Family | Input | Owner |
 |---|---|---|---|---|
-| 1 | Multinomial Naive Bayes | Classical | Bag of Words | 2/5 (but it comes with reqs 1–16: data, EDA, SHAP, ROC) |
-| 2 | Logistic Regression | Classical | Bag of Words | 1/5 (reuses the NB pipeline) |
-| 3 | SVM | Classical | Bag of Words | 2/5 (no `predict_proba` by default, so ROC/SHAP take care) |
-| 4 | LSTM from scratch | Deep learning | Token IDs, length 165 | 5/5 (hardest, see below) |
-| 5 | BERT fine-tuning | Transfer learning | WordPiece | 3/5 (short code, needs GPU/MPS/Colab, will score high) |
+| 1 | Multinomial Naive Bayes | Classical | Bag of Words | A |
+| 2 | Logistic Regression | Classical | Bag of Words | A |
+| 3 | SVM | Classical | Bag of Words | B |
+| 4 | LSTM from scratch | Deep learning | Token IDs, length 165 | B |
+| 5 | BERT fine-tuning | Transfer learning | WordPiece | C |
 
-Shared non-model work: **data and EDA** (reqs 1–8) and the **final report** (abstract, comparison, limitations).
+### Hand-offs between tracks
+
+- **B → A:** B fixes the final cleaning and `CountVectorizer` settings (lowercase, token pattern, stop words) in notebook 01 early, ideally by Thu 3 Dec, so NB, LR and SVM use the identical setup.
+- **A, B → C:** everyone calls `save_results(...)` by Tue 8 Dec; C builds the NB vs LR vs SVM comparison and the 5-model table from `load_all_results()`.
+- **B → C:** B gives C the "is a more complex model better?" conclusion from the LSTM for the report discussion.
 
 ### Why the LSTM is the hardest part on this dataset
 
@@ -34,82 +44,17 @@ Measured on our training split:
 | Training vocabulary | ~1,500 words, 57 % of them seen only once | Most embeddings get almost no training signal |
 | Test tokens that are `<UNK>` | ~15 % | Many test words are unknown to the model |
 
-The LSTM part also carries the most "explain it" requirements (backprop demo, overfitting analysis, "is a more complex model better?").
-On this dataset it will probably score **lower** than Naive Bayes, and the owner has to explain why.
-
----
-
-## Step 1 — Vote on how to split
-
-Put your initials in the **Votes** column.
-
-| Option | A | B | C | Balance | Votes |
-|---|---|---|---|---|---|
-| **1. By model family** | Data + EDA + **NB** | **LR + SVM** + final report | **LSTM + BERT** | Uneven: C is much heavier | |
-| **2. LSTM with the classical models** | Data + EDA + **NB** | **LR + SVM + LSTM** | **BERT** + final report | Uneven: B is much heavier | |
-| **3. By model count (2/2/1)** | Data + EDA + **NB + LR** | **SVM + LSTM** | **BERT** + final report | Most even, but LR and SVM are split apart (duplicated setup) | |
-
----
-
-## Difficulty ranking — read before you vote or claim
-
-Scale: 1/5 = easy, 5/5 = hardest. The ratings consider coding effort, compute needs, how many requirements must be **explained**, and how this dataset behaves (small, short sentences, many rare words).
-
-### Options, from most even to least even
-
-| Rank | Option | Track difficulties (A / B / C) | Gap between hardest and easiest track |
-|---|---|---|---|
-| 1 (most even) | **Option 3** | 3.5/5 / 4/5 / 2.5/5 | 1.5 points |
-| 2 | **Option 2** | 3/5 / 4.5/5 / 2.5/5 | 2 points |
-| 3 (least even) | **Option 1** | 3/5 / 2.5/5 / 5/5 | 2.5 points |
-
-### All tracks, from hardest to easiest
-
-| Rank | Track | Difficulty | Why |
-|---|---|---|---|
-| 1 | **Option 1 · C**: LSTM + BERT | 5/5 | Two deep learning models, PyTorch from scratch and Hugging Face, needs GPU/MPS/Colab, the LSTM traps above, and the most "explain it" requirements |
-| 2 | **Option 2 · B**: LR + SVM + LSTM | 4.5/5 | The full LSTM, plus two classical models to tune, explain with SHAP and evaluate. Switches between scikit-learn and PyTorch |
-| 3 | **Option 3 · B**: SVM + LSTM | 4/5 | The full LSTM plus one classical model. Has to rebuild the Bag-of-Words setup for the SVM separately from LR |
-| 4 | **Option 3 · A**: Data + EDA + NB + LR | 3.5/5 | Requirements 1–16 (the most written answers and plots) plus a second classical model |
-| 5 | **Options 1 & 2 · A**: Data + EDA + NB | 3/5 | Many requirements and plots, but simple models. Sets the pipeline the others copy, so they should start early |
-| 6 | **Option 1 · B**: LR + SVM + final report | 2.5/5 | Reuses A's pipeline. The work is mostly careful writing: abstract, comparison, limitations |
-| 7 | **Options 2 & 3 · C**: BERT + final report | 2.5/5 | BERT is about 50 lines with Hugging Face and will score highest. Needs GPU/MPS/Colab. The rest is report writing |
+On this dataset the LSTM will probably score **lower** than Naive Bayes, and Track B has to explain why.
 
 > Everyone must still understand **all** parts: the professor may question anyone about anything, and grades can differ within the group.
 
 ---
 
-## Step 2 — Claim a track
-
-### If Option 1 wins
-
-| Track | Scope | Notebook(s) | Load | **Claimed by** |
-|---|---|---|---|---|
-| **A** | Dataset intro, HTML cleaning, class balance, EDA, Bag of Words, split explanation, **Naive Bayes** (α tuning, final model, confusion matrix, SHAP on a false positive, ROC/AUC): reqs 1–16 | `01_data_eda_naive_bayes.ipynb` | Medium · lots of plots and explanation | _______________ |
-| **B** | **Logistic Regression + SVM** (full procedure, SHAP, ROC) and the classical comparison: req 17 · **plus** the final report notebook (abstract, combined results, limitations, conclusion) | `02_logreg_svm.ipynb`, `05_final_report.ipynb` | Medium · writing-heavy | _______________ |
-| **C** | **LSTM** from scratch in PyTorch (vocab, PAD/UNK, length 165, backprop demo, curves, test evaluation) **+ BERT** fine-tuning (Hugging Face, test evaluation) | `03_lstm.ipynb`, `04_bert.ipynb` | **High** · coding-heavy, needs GPU/MPS or Colab | _______________ |
-
-### If Option 2 wins
-
-| Track | Scope | Notebook(s) | Load | **Claimed by** |
-|---|---|---|---|---|
-| **A** | Data, EDA, Bag of Words, **Naive Bayes** (reqs 1–16) | `01_data_eda_naive_bayes.ipynb` | Medium | _______________ |
-| **B** | **LR + SVM** (req 17) **+ LSTM** (all LSTM reqs) | `02_logreg_svm.ipynb`, `03_lstm.ipynb` | **High** | _______________ |
-| **C** | **BERT** + final report + combined comparison of all 5 models | `04_bert.ipynb`, `05_final_report.ipynb` | Medium | _______________ |
-
-### If Option 3 wins
-
-| Track | Scope | Notebook(s) | Load | **Claimed by** |
-|---|---|---|---|---|
-| **A** | Data, EDA, Bag of Words, **NB + LR** | `01_data_eda_naive_bayes.ipynb`, `02_logreg_svm.ipynb` (LR part) | Medium-High | _______________ |
-| **B** | **SVM + LSTM** | `02_logreg_svm.ipynb` (SVM part), `03_lstm.ipynb` | **High** | _______________ |
-| **C** | **BERT** + final report | `04_bert.ipynb`, `05_final_report.ipynb` | Medium | _______________ |
-
 ## Shared responsibilities (everyone)
 
 - [ ] **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
 - [ ] Read Lecture 4 slides 71–111 and `docs/First_project.pdf`
-- [ ] Use `load_splits()` and `save_results()` — never re-split, never tune on test
+- [ ] Use `load_splits()` and `save_results()`: never re-split, never tune on test
 - [ ] Review one teammate's notebook before merge
 - [ ] Be able to explain **every** part (professor may grade members differently)
 - [ ] Prepare your presentation slides/section
@@ -117,36 +62,39 @@ Scale: 1/5 = easy, 5/5 = hardest. The ratings consider coding effort, compute ne
 
 ## Progress checklist
 
-### Track A
-- [ ] Dataset description
-- [ ] HTML cleaning (before/after, count)
-- [ ] Class distribution plot + "why balance matters"
-- [ ] EDA: lengths, top words per class, other stats
-- [ ] Bag of Words (fit on train only)
-- [ ] "Most important step before training" answer
-- [ ] Split explanation + per-split class counts
+### Track A — Parashqevi Klimi
+- [ ] Bag of Words with the settings from notebook 01 (fit on train only)
 - [ ] NB α tuning + plot
 - [ ] Final NB on train+val (refit vectorizer)
 - [ ] Confusion matrix + classification report + interpretation
 - [ ] SHAP waterfall + force on a false positive
 - [ ] ROC + AUC
 - [ ] `save_results("naive_bayes", ...)`
-
-### Track B
 - [ ] LR tuning + final model + evaluation + SHAP + ROC
-- [ ] SVM tuning + final model + evaluation + SHAP + ROC
-- [ ] `save_results("logistic_regression")`, `save_results("svm")`
-- [ ] NB vs LR vs SVM comparison
-- [ ] Final report: abstract (≤ ½ A4), methodology, 5-model table, combined ROC
-- [ ] Limitations & improvements, conclusion
+- [ ] `save_results("logistic_regression", ...)`
 
-### Track C
+### Track B — Xhoi Ikonomi
+- [x] Dataset description
+- [x] HTML cleaning: tags and entities, before/after, count of affected rows
+- [x] Class distribution plot + "why balance matters"
+- [x] Bag of Words (fit on train only): vocab size, sparsity, example vector; share final settings with Track A
+- [x] Descriptive statistics: lengths, top words per class, duplicates, other stats
+- [x] "Most important step before training" answer
+- [x] Split explanation + per-split class counts
+- [x] Training strategy
+- [ ] SVM tuning + final model + evaluation + SHAP + ROC (`decision_function`)
+- [ ] `save_results("svm", ...)`
 - [ ] Tokenizer + vocab (train only) + PAD/UNK
-- [ ] Sequences of length 165
+- [ ] Sequences of length 165 (+ packing or masking)
 - [ ] LSTM model + architecture explanation
 - [ ] Training loop (Adam, BCEWithLogitsLoss) + backprop demo
 - [ ] Loss/accuracy curves + overfitting analysis
-- [ ] LSTM test evaluation + `save_results("lstm")`
-- [ ] BERT load + tokenise + fine-tune
-- [ ] BERT curves + test evaluation + `save_results("bert")`
+- [ ] LSTM test evaluation + `save_results("lstm", ...)`
 - [ ] "Is a more complex model better?" discussion
+
+### Track C — Fabian Lika
+- [ ] BERT load + tokenise + fine-tune
+- [ ] BERT curves + test evaluation + `save_results("bert", ...)`
+- [ ] NB vs LR vs SVM comparison (table + combined ROC)
+- [ ] Final report: abstract (≤ ½ A4), methodology, 5-model table, combined ROC
+- [ ] Limitations & improvements, conclusion
