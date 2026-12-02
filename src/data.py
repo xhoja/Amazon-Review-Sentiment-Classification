@@ -28,7 +28,11 @@ HTML_TAG = re.compile(r"<[^>]+>")
 
 
 def clean_html(text: str) -> str:
-    """Replace HTML tags with a space, then collapse repeated whitespace."""
+    """Replace HTML tags with a space, then collapse repeated whitespace.
+
+    Tags only (requirement 2, same regex as Lecture 4 slide 74). The splits use the
+    full cleaning in src/preprocess.clean_text (tags + entities + missing spaces).
+    """
     text = HTML_TAG.sub(" ", text)
     return re.sub(r"\s+", " ", text).strip()
 
@@ -39,15 +43,21 @@ def load_raw() -> pd.DataFrame:
 
 
 def load_clean() -> pd.DataFrame:
-    """Dataset with HTML removed. Keeps the raw text in `text_raw` for reference."""
+    """Dataset after src.preprocess.clean_text (HTML tags and entities removed, missing
+    spaces after sentence punctuation fixed). Keeps the original text in `text_raw`."""
+    from src.preprocess import clean_text
     df = load_raw()
     df["text_raw"] = df["text"]
-    df["text"] = df["text"].apply(clean_html)
+    df["text"] = df["text"].apply(clean_text)
     return df
 
 
 def make_splits(overwrite: bool = False) -> None:
-    """Create the stratified 70/15/15 split once and save it to data/splits/."""
+    """Create the stratified 70/15/15 split once and save it to data/splits/.
+
+    Row assignment depends only on the labels and RANDOM_STATE, not on the text, so
+    regenerating after a cleaning change keeps exactly the same rows in each split.
+    """
     SPLIT_DIR.mkdir(parents=True, exist_ok=True)
     if (SPLIT_DIR / "test.csv").exists() and not overwrite:
         print("Splits already exist - not overwriting. Use overwrite=True to force.")

@@ -12,3 +12,4 @@ datasets
 accelerate
 jupyterlab
 ipywidgets
+pytest
