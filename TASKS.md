@@ -2,11 +2,11 @@
 
 **Decided:** Option 3, split by model count (2 / 2 / 1), with all data preparation (reqs 1–8) moved to Track B. Details for each requirement are in [`PLAN.md`](PLAN.md).
 
-| Track | Owner | Scope | Notebook(s) | Branch | Difficulty |
-|---|---|---|---|---|---|
-| **A** | **Parashqevi Klimi** | **Naive Bayes + Logistic Regression** (reqs 9–16 + LR part of 17) | `02_naive_bayes.ipynb`, `03_logreg.ipynb` | `track-a-nb-lr` | 2.5/5 |
-| **B** | **Xhoi Ikonomi** | **Data & preprocessing** (reqs 1–8: dataset, HTML cleaning, class balance, Bag of Words, descriptive statistics, split, training strategy) **+ SVM + LSTM** (SVM part of 17 + L1–L10) | `01_data_preprocessing.ipynb`, `04_svm.ipynb`, `05_lstm.ipynb` | `track-b-data-svm-lstm` | 5/5 |
-| **C** | **Fabian Lika** | **BERT** + classical comparison + final report | `06_bert.ipynb`, `07_final_report.ipynb` | `track-c-bert-report` | 2.5/5 |
+| Track | Owner | Scope | Notebook(s) | Branch |
+|---|---|---|---|---|
+| **A** | **Parashqevi Klimi** | **Naive Bayes + Logistic Regression** (reqs 9–16 + LR part of 17) | `02_naive_bayes.ipynb`, `03_logreg.ipynb` | `track-a-nb-lr` |
+| **B** | **Xhoi Ikonomi** | **Data & preprocessing** (reqs 1–8: dataset, HTML cleaning, class balance, Bag of Words, descriptive statistics, split, training strategy) **+ SVM + LSTM** (SVM part of 17 + L1–L10) | `01_data_preprocessing.ipynb`, `04_svm.ipynb`, `05_lstm.ipynb` | `track-b-data-svm-lstm` |
+| **C** | **Fabian Lika** | **BERT** + classical comparison + final report | `06_bert.ipynb`, `07_final_report.ipynb` | `track-c-bert-report` |
 
 Naive Bayes is a model, so it is separated from the data work: notebook 01 covers only data preparation (Lecture 4, slides 9, 11, 71–76) and notebooks 02–06 are one model each.
 
@@ -82,15 +82,15 @@ On this dataset the LSTM will probably score **lower** than Naive Bayes, and Tra
 - [x] "Most important step before training" answer
 - [x] Split explanation + per-split class counts
 - [x] Training strategy
-- [ ] SVM tuning + final model + evaluation + SHAP + ROC (`decision_function`)
-- [ ] `save_results("svm", ...)`
-- [ ] Tokenizer + vocab (train only) + PAD/UNK
-- [ ] Sequences of length 165 (+ packing or masking)
-- [ ] LSTM model + architecture explanation
-- [ ] Training loop (Adam, BCEWithLogitsLoss) + backprop demo
-- [ ] Loss/accuracy curves + overfitting analysis
-- [ ] LSTM test evaluation + `save_results("lstm", ...)`
-- [ ] "Is a more complex model better?" discussion
+- [x] SVM tuning + final model + evaluation + SHAP + ROC (`decision_function`)
+- [x] `save_results("svm", ...)`
+- [x] Tokenizer + vocab (train only) + PAD/UNK
+- [x] Sequences of length 165 (+ packing or masking)
+- [x] LSTM model + architecture explanation
+- [x] Training loop (Adam, BCEWithLogitsLoss) + backprop demo
+- [x] Loss/accuracy curves + overfitting analysis
+- [x] LSTM test evaluation + `save_results("lstm", ...)`
+- [x] "Is a more complex model better?" discussion
 
 ### Track C — Fabian Lika
 - [ ] BERT load + tokenise + fine-tune
