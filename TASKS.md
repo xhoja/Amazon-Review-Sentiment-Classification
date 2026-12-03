@@ -29,9 +29,9 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 
 ### Hand-offs between tracks
 
-- **B → A:** B fixes the final cleaning and `CountVectorizer` settings (lowercase, token pattern, stop words) in notebook 01 early, ideally by Thu 3 Dec, so NB, LR and SVM use the identical setup.
-- **A, B → C:** everyone calls `save_results(...)` by Tue 8 Dec; C builds the NB vs LR vs SVM comparison and the 5-model table from `load_all_results()`.
-- **B → C:** B gives C the "is a more complex model better?" conclusion from the LSTM for the report discussion.
+- **B → A:** B fixes the final cleaning and `CountVectorizer` settings (lowercase, token pattern, stop words) in notebook 01 early, ideally by Thu 3 Dec, so NB, LR and SVM use the identical setup. **Done.**
+- **A, B → C:** everyone calls `save_results(...)` by Tue 8 Dec; C builds the NB vs LR vs SVM comparison and the 5-model table from `load_all_results()`. **Done:** all 5 models saved, all PRs merged 3 Dec.
+- **B → C:** B gives C the "is a more complex model better?" conclusion from the LSTM for the report discussion. **Done.**
 
 > Everyone must still understand **all** parts: the professor may question anyone about anything, and grades can differ within the group.
 
@@ -39,27 +39,27 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 
 ## Shared responsibilities (everyone)
 
-- [ ] **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
+- [x] **Bag of Words is non-negotiable** (professor): NB, LR and SVM use `CountVectorizer`. Anything else only as a labelled extra.
 - [ ] Read Lecture 4 slides 71–111 and `docs/First_project.pdf`
-- [ ] Use `load_splits()` and `save_results()`: never re-split, never tune on test
-- [ ] Review one teammate's notebook before merge
+- [x] Use `load_splits()` and `save_results()`: never re-split, never tune on test
+- [x] Review one teammate's notebook before merge
 - [ ] Be able to explain **every** part (professor may grade members differently)
-- [ ] Prepare your presentation slides/section
+- [x] Prepare your presentation slides/section
 - [ ] Attend Sun 6 Dec checkpoint and Thu 10 Dec rehearsal
 
 ## Progress checklist
 
 ### Track A — Parashqevi Klimi
-- [ ] Bag of Words with the settings from notebook 01 (fit on train only)
-- [ ] NB α tuning + plot
-- [ ] Final NB on train+val (refit vectorizer)
-- [ ] Confusion matrix + classification report + interpretation
-- [ ] SHAP waterfall + force on a false positive
-- [ ] ROC + AUC
-- [ ] `save_results("naive_bayes", ...)`
-- [ ] LR tuning + final model + evaluation + SHAP + ROC
-- [ ] `save_results("logistic_regression", ...)`
-- [ ] Presentation: slides for Naive Bayes and Logistic Regression
+- [x] Bag of Words with the settings from notebook 01 (fit on train only)
+- [x] NB α tuning + plot
+- [x] Final NB on train+val (refit vectorizer)
+- [x] Confusion matrix + classification report + interpretation
+- [x] SHAP waterfall + force on a false positive
+- [x] ROC + AUC
+- [x] `save_results("naive_bayes", ...)`
+- [x] LR tuning + final model + evaluation + SHAP + ROC
+- [x] `save_results("logistic_regression", ...)`
+- [x] Presentation: slides for Naive Bayes and Logistic Regression
 
 ### Track B — Xhoi Ikonomi
 - [x] Dataset description
@@ -79,7 +79,7 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 - [x] Loss/accuracy curves + overfitting analysis
 - [x] LSTM test evaluation + `save_results("lstm", ...)`
 - [x] "Is a more complex model better?" discussion
-- [ ] Presentation: slides for data preparation, SVM and LSTM
+- [x] Presentation: slides for data preparation, SVM and LSTM
 
 ### Track C — Fabjan Lika
 - [x] BERT load + tokenise + fine-tune
