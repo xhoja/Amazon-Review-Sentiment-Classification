@@ -1,0 +1,22 @@
+{
+  "model": "lstm",
+  "accuracy": 0.76,
+  "precision_weighted": 0.7607416651809591,
+  "recall_weighted": 0.76,
+  "f1_weighted": 0.7598292118840064,
+  "auc": 0.8206222222222223,
+  "n_test": 150,
+  "best_params": {
+    "config": "+ 300-dim embeddings (random)",
+    "seed": 0,
+    "dropout": 0.5,
+    "bidirectional": true,
+    "pooling": "max",
+    "emb_dim": 300,
+    "epochs": 60,
+    "patience": 5,
+    "weight_decay": 0.0001,
+    "clip": 1.0
+  },
+  "notes": "+ 300-dim embeddings (random); vocabulary from train only, <PAD>=0, <UNK>=1, length 165 with packing; Adam lr 1e-3, BCEWithLogitsLoss, batch 32; configuration chosen by mean validation accuracy over 10 seeds (notebook 05, section 9); reported model = seed 0, fixed in advance."
+}

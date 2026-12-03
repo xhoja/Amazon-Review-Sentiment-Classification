@@ -1,0 +1,15 @@
+{
+  "model": "svm",
+  "accuracy": 0.8333333333333334,
+  "precision_weighted": 0.8362625538020086,
+  "recall_weighted": 0.8333333333333334,
+  "f1_weighted": 0.8329695781925082,
+  "auc": 0.9093333333333333,
+  "n_test": 150,
+  "best_params": {
+    "C": 3.0,
+    "kernel": "linear",
+    "probability": "Platt scaling on 5-fold out-of-fold scores"
+  },
+  "notes": "SVC(kernel=\"linear\") on the shared Bag of Words (make_vectorizer, notebook 01); C chosen by validation accuracy (ties -> validation hinge loss -> smallest C); final model refit on train+val; labels from f(x) >= 0, probabilities from Platt scaling (same ranking)."
+}
