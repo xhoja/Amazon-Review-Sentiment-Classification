@@ -21,3 +21,6 @@ Icon?
 
 # Private / course material not ours to redistribute
 Screenshot*.png
+
+# Visual Studio
+.vs/

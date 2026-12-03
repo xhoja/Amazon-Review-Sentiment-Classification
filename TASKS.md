@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | **A** | **Parashqevi Klimi** | **Naive Bayes + Logistic Regression** (reqs 9–16 + LR part of 17) | `02_naive_bayes.ipynb`, `03_logreg.ipynb` | `track-a-nb-lr` |
 | **B** | **Xhoi Ikonomi** | **Data & preprocessing** (reqs 1–8: dataset, HTML cleaning, class balance, Bag of Words, descriptive statistics, split, training strategy) **+ SVM + LSTM** (SVM part of 17 + L1–L10) | `01_data_preprocessing.ipynb`, `04_svm.ipynb`, `05_lstm.ipynb` | `track-b-data-svm-lstm` |
-| **C** | **Fabian Lika** | **BERT** + classical comparison + final report | `06_bert.ipynb`, `07_final_report.ipynb` | `track-c-bert-report` |
+| **C** | **Fabjan Lika** | **BERT** + classical comparison + final report | `06_bert.ipynb`, `07_final_report.ipynb` | `track-c-bert-report` |
 
 Naive Bayes is a model, so it is separated from the data work: notebook 01 covers only data preparation (Lecture 4, slides 9, 11, 71–76) and notebooks 02–06 are one model each.
 
@@ -81,10 +81,10 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 - [x] "Is a more complex model better?" discussion
 - [ ] Presentation: slides for data preparation, SVM and LSTM
 
-### Track C — Fabian Lika
-- [ ] BERT load + tokenise + fine-tune
-- [ ] BERT curves + test evaluation + `save_results("bert", ...)`
-- [ ] NB vs LR vs SVM comparison (table + combined ROC)
-- [ ] Final report: abstract (≤ ½ A4), methodology, 5-model table, combined ROC
-- [ ] Limitations & improvements, conclusion
-- [ ] Presentation: slides for BERT, the model comparison and the conclusion
+### Track C — Fabjan Lika
+- [x] BERT load + tokenise + fine-tune
+- [x] BERT curves + test evaluation + `save_results("bert", ...)`
+- [x] NB vs LR vs SVM comparison (table + combined ROC)
+- [x] Final report: abstract (≤ ½ A4), methodology, 5-model table, combined ROC
+- [x] Limitations & improvements, conclusion
+- [x] Presentation: slides for BERT, the model comparison and the conclusion

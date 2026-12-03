@@ -2,7 +2,7 @@
 
 Course: Natural Language Processing (Prof. Nikolin Prenga) · **Deadline: 11 December 2026** · Weight: 30–40 pts
 
-**Team:** Xhoi Ikonomi · Parashqevi Klimi · Fabian Lika
+**Team:** Xhoi Ikonomi · Parashqevi Klimi · Fabjan Lika
 
 > **Goal:** predict whether an Amazon product review sentence is **positive (1)** or **negative (0)**, comparing
 > classical models (Naive Bayes, Logistic Regression, SVM) with deep learning (LSTM from scratch, fine-tuned BERT).
@@ -84,7 +84,7 @@ Model names: `naive_bayes`, `logistic_regression`, `svm`, `lstm`, `bert`.
 │   ├── 03_logreg.ipynb                 ← Track A (Parashqevi Klimi)
 │   ├── 04_svm.ipynb                    ← Track B (Xhoi Ikonomi)
 │   ├── 05_lstm.ipynb                   ← Track B (Xhoi Ikonomi)
-│   ├── 06_bert.ipynb                   ← Track C (Fabian Lika)
+│   ├── 06_bert.ipynb                   ← Track C (Fabjan Lika)
 │   └── 07_final_report.ipynb           ← Track C leads, everyone contributes
 └── results/             ← metrics JSON, test predictions, figures/
 ```
