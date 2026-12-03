@@ -33,19 +33,6 @@ There are **5 models** (the lecture's from-scratch Transformer is not required f
 - **A, B → C:** everyone calls `save_results(...)` by Tue 8 Dec; C builds the NB vs LR vs SVM comparison and the 5-model table from `load_all_results()`.
 - **B → C:** B gives C the "is a more complex model better?" conclusion from the LSTM for the report discussion.
 
-### Why the LSTM is the hardest part on this dataset
-
-Measured on our training split:
-
-| Fact | Value | Consequence |
-|---|---|---|
-| Training sentences | 700 | Very little data for a network learning embeddings from scratch, so it overfits quickly |
-| Average sentence length | ~10 words (max 30) | The required length of 165 means **~94 % of every sequence is padding**. Without `pack_padded_sequence` or masking, the final hidden state is computed mostly from `<PAD>` tokens |
-| Training vocabulary | ~1,500 words, 57 % of them seen only once | Most embeddings get almost no training signal |
-| Test tokens that are `<UNK>` | ~15 % | Many test words are unknown to the model |
-
-On this dataset the LSTM will probably score **lower** than Naive Bayes, and Track B has to explain why.
-
 > Everyone must still understand **all** parts: the professor may question anyone about anything, and grades can differ within the group.
 
 ---
@@ -72,6 +59,7 @@ On this dataset the LSTM will probably score **lower** than Naive Bayes, and Tra
 - [ ] `save_results("naive_bayes", ...)`
 - [ ] LR tuning + final model + evaluation + SHAP + ROC
 - [ ] `save_results("logistic_regression", ...)`
+- [ ] Presentation: slides for Naive Bayes and Logistic Regression
 
 ### Track B — Xhoi Ikonomi
 - [x] Dataset description
@@ -91,6 +79,7 @@ On this dataset the LSTM will probably score **lower** than Naive Bayes, and Tra
 - [x] Loss/accuracy curves + overfitting analysis
 - [x] LSTM test evaluation + `save_results("lstm", ...)`
 - [x] "Is a more complex model better?" discussion
+- [ ] Presentation: slides for data preparation, SVM and LSTM
 
 ### Track C — Fabian Lika
 - [ ] BERT load + tokenise + fine-tune
@@ -98,3 +87,4 @@ On this dataset the LSTM will probably score **lower** than Naive Bayes, and Tra
 - [ ] NB vs LR vs SVM comparison (table + combined ROC)
 - [ ] Final report: abstract (≤ ½ A4), methodology, 5-model table, combined ROC
 - [ ] Limitations & improvements, conclusion
+- [ ] Presentation: slides for BERT, the model comparison and the conclusion
