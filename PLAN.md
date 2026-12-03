@@ -93,7 +93,7 @@ Every decision is backed by a number measured on train/val, never by taste. The 
 | L9 | Test evaluation | Confusion matrix, report, ROC, AUC. `save_results("lstm", ...)` |
 | L10 | Compare with classical | "Is more complex better?" |
 
-### Track C — BERT + final report  (`06_bert.ipynb`, `07_final_report.ipynb`) · Fabian Lika
+### Track C — BERT + final report  (`06_bert.ipynb`, `07_final_report.ipynb`) · Fabjan Lika
 
 | # | Requirement | Notes / tips |
 |---|---|---|
