@@ -1,0 +1,601 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../results/figures/}}
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{codebg}{HTML}{F4F6F9}
+\lstset{basicstyle=\ttfamily\small, backgroundcolor=\color{codebg}, frame=single,
+  rulecolor=\color{gray!40}, keywordstyle=\color{accent}\bfseries, commentstyle=\color{gray},
+  columns=fullflexible, keepspaces=true, language=Python, aboveskip=6pt, belowskip=6pt}
+\captionsetup{font=small, labelfont=bf}
+\setlist{itemsep=2pt, topsep=4pt}
+\newcommand{\pp}{\,pp}
+
+\title{\textbf{Amazon Review Sentiment Classification}\\[4pt]
+\large From Bag of Words to Fine-Tuned BERT on 1,000 Sentences}
+\author{Parashqevi Klimi \and Xhoi Ikonomi \and Fabjan Lika\\[4pt]
+\small Natural Language Processing, Master's Programme, Semester 3}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We classify the 1,000 Amazon sentences of the UCI \emph{Sentiment Labelled Sentences}
+dataset as positive or negative and ask how model complexity relates to performance when labelled
+data are scarce. After cleaning, the data were split once into 70/15/15 stratified parts, and the test
+set was used only once per model. Multinomial Naive Bayes, Logistic Regression and a linear SVM share
+one Bag of Words representation with negation marking, chosen by repeated cross-validation. An LSTM was
+trained from scratch, and \texttt{bert-base-uncased} was fine-tuned. The three Bag of Words classifiers
+reach 82.0--84.7\% accuracy (AUC 0.89--0.91) and are statistically indistinguishable. The LSTM, with
+about 300 times more weights than Logistic Regression, scores lower (76.0\%); initialising it with GloVe
+vectors raises it to 80.0\%. Fine-tuned BERT reaches 94.0\% accuracy (AUC 0.972) and is the only model
+significantly better than all others (McNemar's exact test, Holm-corrected $p \le 0.03$). On small data,
+what a model already knows about language matters more than how large it is.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+The project brief imagines a speech-to-text system that judges, in real time, whether a speaker is
+satisfied or dissatisfied. We study the text part of this problem on customer reviews: given one
+sentence from an Amazon review, predict whether it expresses positive or negative sentiment.
+
+The work answers three questions. First, how should short review text be represented and preprocessed
+for classical classifiers? Second, how do Naive Bayes, Logistic Regression and a support vector machine
+compare on the same representation? Third, is a more complex model better, that is, do a recurrent
+network trained from scratch and a pretrained Transformer beat the linear models on 1,000 sentences?
+
+All five models were trained under one protocol and evaluated on the same 150 test sentences, so that
+differences can be tested with paired statistics rather than read off a table.
+
+%=====================================================================
+\section{Dataset}
+%=====================================================================
+The data are the 1,000 Amazon sentences of \emph{Sentiment Labelled Sentences}
+\cite{kotzias2015}, drawn from reviews of cell phones and accessories. Each sentence is labelled at
+sentence level; the authors removed sentences without a clear polarity, so there are no neutral examples.
+Table~\ref{tab:data} summarises the properties that shaped our methods.
+
+\begin{table}[H]
+\centering\small
+\caption{Properties of the dataset and their consequences.}
+\label{tab:data}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Property & Value and consequence \\
+\midrule
+Size & 1,000 sentences. One test sentence is worth 0.67 percentage points (pp). \\
+Balance & 500 positive, 500 negative. Majority baseline 50\%, so accuracy is an honest headline metric. \\
+Length & Median 9 words, maximum 30. One or two words usually decide the sentiment. \\
+Vocabulary & 1,723 tokens in the training split; 57\% of word types occur once. \\
+Length by class & Negative sentences slightly longer (median 10 vs.\ 8 words); Mann--Whitney $U$
+significant but effect size tiny (rank-biserial $r \approx 0.07$). Length is useless as a feature. \\
+Noise & 100 sentences contain HTML tags; 3 test sentences have a near-duplicate in training. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{b_sentence_length.png}
+\caption{Sentence length by class. Sentences are short, and the two classes overlap almost completely.}
+\label{fig:length}
+\end{figure}
+
+%=====================================================================
+\section{Data Preparation and Protocol}
+%=====================================================================
+\subsection{Cleaning}
+Ten percent of the sentences contain one pair of HTML tags of only four types (\texttt{i}, \texttt{b},
+\texttt{strong}, \texttt{p}). They were removed with the regular expression \verb|<[^>]+>|, each tag
+replaced by a space so that words never fuse. A search for leftovers found one HTML entity
+(\verb|&amp;|, decoded with \texttt{html.unescape}) and 31 sentences in which a full stop was glued to the
+next sentence (\emph{reception.A}), repaired by inserting a space. A $\chi^2$ test showed that tags occur
+equally in both classes, so removing them hides no label shortcut. Because the cleaning rules learn
+nothing from the data, applying them before the split causes no leakage.
+
+\subsection{Split and training protocol}
+The data were split once, with stratification and \texttt{random\_state=42}, into 700 training, 150
+validation and 150 test sentences. Every model uses this frozen split. The classical models follow a
+five-step protocol:
+\begin{enumerate}
+  \item fit the vectorizer and a model for each candidate hyperparameter on the training split;
+  \item keep the hyperparameter with the best validation accuracy (ties broken by validation log loss
+        or hinge loss);
+  \item check the choice with $10\times5$-fold cross-validation on training plus validation data;
+  \item refit vectorizer and model on training plus validation (850 sentences);
+  \item evaluate once on the test split and change nothing afterwards.
+\end{enumerate}
+The neural models keep the validation set to choose the stopping epoch, so they are trained on 700
+rather than 850 sentences. This favours the classical models, which makes BERT's lead conservative.
+
+%=====================================================================
+\section{Representation for the Classical Models}
+%=====================================================================
+\subsection{Bag of Words and tokenisation}
+A Bag of Words represents each sentence as a vector of word counts over a fixed vocabulary, ignoring
+order. The resulting $700 \times 1{,}723$ training matrix is 99.4\% zeros and is stored sparse.
+
+The default \texttt{CountVectorizer} token pattern keeps only tokens of two or more letters. It turns
+\emph{Don't buy it, I hate it!!\ :(} into \emph{don, buy, it, hate, it}: the negation becomes the
+meaningless \emph{don}, and the exclamation marks and emoticon disappear. This matters because negation is
+the strongest single cue in the data: 79\% of training sentences containing \emph{not}, \emph{no},
+\emph{never} or \emph{n't} are negative (106 of 135). Our tokenizer splits \emph{n't} from its verb,
+keeps \texttt{!}, \texttt{?} and emoticons, and keeps one-letter words. Stop words are kept, because
+scikit-learn's English stop list contains \emph{not}, \emph{no} and \emph{never}.
+
+\subsection{Negation marking}
+Bag of Words cannot distinguish \emph{good} from \emph{not good}. Negation marking
+\cite{das2001,pang2002} prefixes \texttt{NEG\_} to every token between a negation word and the next
+punctuation mark, so that the model sees a separate feature:
+
+\begin{lstlisting}
+def mark_negation(tokens):
+    out, in_scope = [], False
+    for tok in tokens:
+        if tok in SCOPE_END:            # . , ; : ! ?  ends the scope
+            in_scope = False
+            out.append(tok)
+        elif tok in NEGATIONS:          # not, no, never, n't, ... (12 words)
+            in_scope = True
+            out.append(tok)
+        else:
+            out.append("NEG_" + tok if in_scope else tok)
+    return out
+\end{lstlisting}
+
+\emph{It does not work well, sadly.} becomes \emph{it does not NEG\_work NEG\_well , sadly .}
+In training, \texttt{NEG\_work} occurs in 11 negative sentences and one positive one, while \emph{work}
+is mostly positive. Negation marking adds 354 features (vocabulary 1,723 instead of 1,458) and affects
+145 of the 700 training sentences.
+
+\subsection{Preprocessing ablation}
+Each option was changed one at a time against the default, for all three classical models at default
+settings ($\alpha=1$, $C=1$), using $10\times5$-fold cross-validation on the 850 non-test sentences.
+The same 50 folds were used for every option, so differences are paired, and the vectorizer sat inside a
+\texttt{Pipeline} so its vocabulary was relearned in each fold.
+
+Ordinary paired $t$ tests on cross-validation scores are far too confident, because training sets
+overlap heavily and fold scores are not independent. We therefore used the corrected resampled $t$ test of
+Nadeau and Bengio \cite{nadeau2003}, which inflates the variance of the $n=50$ paired differences $d_j$:
+\begin{equation}
+t = \frac{\bar d}{\sqrt{\left(\frac{1}{n} + \frac{n_\text{test}}{n_\text{train}}\right)\hat\sigma^2_d}},
+\qquad \frac{n_\text{test}}{n_\text{train}} = \frac{1/5}{4/5} = 0.25,
+\end{equation}
+with $n-1$ degrees of freedom. The correction matters: for negation marking on the SVM, the plain test
+gives $p<0.0001$, the corrected test $p=0.22$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{b_preprocessing_ablation.png}
+\caption{Preprocessing ablation, change in cross-validated accuracy against the default vectorizer.}
+\label{fig:ablation}
+\end{figure}
+
+Removing stop words cost every model 1.4 to 2.5\pp, because it deletes the negations. The new tokenizer
+alone changed little. Negation marking was the only change that helped every model (SVM $+1.8$\pp, better
+in 72\% of folds; LR $+0.8$\pp; NB $+0.1$\pp), although no gain is significant after the correction
+(smallest $p=0.07$). Under a decision rule fixed in advance (adopt a change only if it lowers no model's
+mean and helps at least one model in most folds), the shared representation is: our tokenizer with
+negation marking, raw counts, stop words kept.
+
+%=====================================================================
+\section{Classical Models}
+%=====================================================================
+All three classical models are linear in the word counts: each computes a score
+$f(\mathbf{x}) = \mathbf{w}^\top\mathbf{x} + b$ and predicts positive when the score is positive. They
+differ only in how $\mathbf{w}$ is chosen.
+
+\subsection{Multinomial Naive Bayes}
+Naive Bayes is generative. It estimates, for each class $y$ and word $w$, a smoothed word probability
+and combines them with Bayes' rule under the assumption that words are independent given the class:
+\begin{equation}
+\theta_{yw} = \frac{N_{yw} + \alpha}{N_y + \alpha|V|}, \qquad
+\log\frac{P(+\mid\mathbf{x})}{P(-\mid\mathbf{x})}
+ = \log\frac{P(+)}{P(-)} + \sum_w x_w \bigl(\log\theta_{+w} - \log\theta_{-w}\bigr).
+\end{equation}
+The right-hand side shows that Naive Bayes is a linear model on the log-odds scale. The smoothing
+parameter $\alpha$ was searched over 15 values from 0.001 to 10. Training accuracy falls from 99.9\% to
+87\% as $\alpha$ grows, while validation accuracy is flat; $\alpha \in \{0.75, 1, 1.5\}$ tie at 82.0\%, and
+the lowest validation log loss selects $\alpha = 1.5$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{a_nb_alpha_tuning.png}
+\caption{Naive Bayes: accuracy and validation log loss against $\alpha$.}
+\end{figure}
+
+The learned weights are sensible (\emph{works}, \emph{great}, \emph{excellent} positive; \emph{poor},
+\emph{worst}, \texttt{NEG\_work} negative) but include spurious brand cues such as \emph{jabra}, which
+happens to appear only in praise. Positive weights reach 3.3 and negative only 2.2: negative sentiment
+is spread over many rare words, which smoothing shrinks, so Naive Bayes tends to overlook negative
+evidence and makes more false positives.
+
+\subsection{Logistic Regression}
+Logistic Regression is discriminative. It models $P(+\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x}+b)$
+with $\sigma(z) = 1/(1+e^{-z})$ and fits all weights jointly by minimising the regularised log loss
+\begin{equation}
+\min_{\mathbf{w},b}\; \tfrac12\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n}
+\log\bigl(1 + e^{-y_i(\mathbf{w}^\top\mathbf{x}_i + b)}\bigr), \qquad y_i \in \{-1,+1\}.
+\end{equation}
+Because words that co-occur share credit instead of being counted twice, its probabilities are less
+extreme than those of Naive Bayes. Eleven values of $C$ from 0.001 to 100 were tried with both L2 and L1
+penalties (\texttt{liblinear} solver). Four L2 values tie at 82.0\% validation accuracy; the lowest
+validation log loss selects L2 with $C=1$. With L1, $C=1$ keeps only 126 of 1,723 words and still reaches
+80.7\%, so most of the vocabulary adds little.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{a_lr_C_tuning.png}
+\caption{Logistic Regression: L2 and L1 paths and the number of words with non-zero weight.}
+\end{figure}
+
+\subsection{Linear Support Vector Machine}
+The SVM chooses, among all separating hyperplanes, the one with the widest margin $2/\|\mathbf{w}\|$.
+The soft-margin formulation replaces the log loss by the hinge loss:
+\begin{equation}
+\min_{\mathbf{w},b}\; \tfrac12\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n} \max\bigl(0,\, 1 - y_i f(\mathbf{x}_i)\bigr),
+\qquad \mathbf{w} = \sum_i \alpha_i y_i \mathbf{x}_i,\; 0 \le \alpha_i \le C.
+\end{equation}
+The hinge loss is exactly zero for sentences beyond the margin, so only the support vectors determine
+$\mathbf{w}$; this is the only real difference from Logistic Regression. We used
+\texttt{SVC(kernel="linear")} rather than \texttt{LinearSVC}, which uses the squared hinge and penalises
+the intercept.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{b_svm_c_tuning.png}
+\caption{SVM: accuracy against $C$ (left) and support vectors, violators and margin width (right).}
+\end{figure}
+
+Validation accuracy rises from 55\% at $C \le 0.003$ (all 700 sentences are support vectors) to 83.3\%
+and is constant from $C=3$ upward, so the tie-break selects $C=3$. The reason is that with 1,723
+features for 700 sentences the training set is linearly separable: the largest dual coefficient of the
+hard-margin solution is $C^\ast = 1.48$, and for any $C > C^\ast$ the soft-margin SVM \emph{is} the
+hard-margin SVM. An RBF kernel (best of 16 settings) and row normalisation scored 1.0 and 1.2\pp\ lower,
+neither significantly, so the linear kernel was kept, which also allows exact SHAP explanations.
+Probabilities were obtained by Platt scaling on five-fold out-of-fold scores,
+$P(+\mid\mathbf{x}) = \sigma(2.36\, f(\mathbf{x}) - 0.13)$, which leaves the ranking and the AUC unchanged.
+
+\subsection{Explaining predictions with SHAP}
+SHAP \cite{lundberg2017} splits one prediction into additive contributions, one per word. For a linear
+model with an empty sentence as reference, the Shapley values are exact and reduce to count times weight:
+\begin{equation}
+f(\mathbf{x}) = b + \sum_w \phi_w, \qquad \phi_w = w_w\, x_w .
+\end{equation}
+We used \texttt{shap.LinearExplainer} with this reference for all three models, so their explanations
+are directly comparable.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{a_nb_shap_waterfall.png}
+\caption{SHAP waterfall of a Naive Bayes false positive (\emph{My experience was terrible \ldots\ more
+comfortable than my last Jabra (which I HATED!!!}). Many small positive cues outvote \emph{terrible}.}
+\label{fig:shap}
+\end{figure}
+
+Figure~\ref{fig:shap} shows a typical failure. Naive Bayes assigns $P(+) = 0.987$ because
+\emph{comfortable} ($+2.31$) and the brand \emph{Jabra} ($+1.65$) outweigh \emph{terrible} ($-1.57$), while
+\emph{HATED} never occurs in training and counts for nothing. Logistic Regression makes the same mistake
+with only 66\% confidence, because L2 shrinks the spurious cues (\emph{jabra} $1.65 \to 0.44$). The root
+cause is shared: a Bag of Words cannot see which clause carries the verdict.
+
+%=====================================================================
+\section{LSTM Trained from Scratch}
+%=====================================================================
+\subsection{Pipeline and the padding problem}
+The vocabulary was built on the training split only (1,481 words plus \texttt{<PAD>}=0 and
+\texttt{<UNK>}=1). Sequences were padded to the required length of 165, although the median sentence has
+about 12 tokens, so 92.7\% of each input is padding. Each token id is embedded, an LSTM updates its hidden
+state word by word, and a linear layer produces one logit trained with \texttt{BCEWithLogitsLoss} and
+Adam (learning rate $10^{-3}$, batch 32). The LSTM cell \cite{hochreiter1997} is
+\begin{align}
+\mathbf{f}_t &= \sigma(W_f[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_f), &
+\mathbf{i}_t &= \sigma(W_i[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_i), &
+\mathbf{o}_t &= \sigma(W_o[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_o), \notag\\
+\tilde{\mathbf{c}}_t &= \tanh(W_c[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_c), &
+\mathbf{c}_t &= \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, &
+\mathbf{h}_t &= \mathbf{o}_t \odot \tanh(\mathbf{c}_t).
+\end{align}
+
+Without \texttt{pack\_padded\_sequence} the model scored exactly 50\% for all ten seeds: after about 150
+identical padding steps every sentence ends in nearly the same hidden state. Packing passes each
+sentence's true length, so the final state comes from its last real word.
+
+\subsection{Overfitting of the lecture configuration}
+The lecture configuration (128 thousand parameters, 20 epochs) reaches 100\% training accuracy by about
+epoch 12. Validation loss is lowest near epoch 4 and then doubles (0.59 to 1.22), yet validation accuracy
+keeps rising from 70.3\% to 76.5\%: the model becomes more confident, not more correct, and the few
+confidently wrong sentences dominate the cross-entropy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{b_lstm_curves_lecture.png}
+\caption{Lecture LSTM, mean over 10 seeds with range: loss (left) and accuracy (right).}
+\end{figure}
+
+\subsection{Ablation over ten seeds}
+The architecture was improved one change at a time, each step trained with ten seeds and compared with
+Welch's $t$ test on validation accuracy (Table~\ref{tab:lstm}, Figure~\ref{fig:lstmabl}).
+
+\begin{table}[H]
+\centering\small
+\caption{LSTM ablation on the validation set, mean over 10 seeds.}
+\label{tab:lstm}
+\begin{tabular}{clrl}
+\toprule
+Step & Change & $\Delta$ accuracy & $p$ \\
+\midrule
+1 & No packing & chance (50\%) & -- \\
+2 & Early stopping on validation loss (patience 5) & $-6.2$\pp & 0.002 \\
+3 & Dropout 0.5, weight decay $10^{-4}$, gradient clipping at 1.0 & $+4.7$\pp & 0.02 \\
+4 & Bidirectional LSTM with masked max pooling & $+2.1$\pp & 0.14 \\
+5 & 300-dimensional embeddings (80.1\%) & $+3.1$\pp & 0.006 \\
+6 & GloVe initialisation, extra (84.0\%) & $+3.9$\pp & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{b_lstm_ablation.png}
+\caption{LSTM ablation: validation accuracy (left) and loss (right) per step, 10 seeds each.}
+\label{fig:lstmabl}
+\end{figure}
+
+Max pooling replaces the last hidden state by the maximum of each hidden unit over the real positions,
+so a strong cue early in the sentence reaches the classifier directly:
+\begin{lstlisting}
+mask = torch.arange(out.size(1))[None, :] < lengths[:, None]  # real words
+out = out.masked_fill(~mask.unsqueeze(-1), float("-inf"))  # padding never wins
+pooled = out.max(dim=1).values  # max per unit
+\end{lstlisting}
+With this change, the share of gradient reaching the first half of a sentence rose from 39\% to 63\%.
+The selected configuration (step 5, 632 thousand parameters) was evaluated with seed 0, fixed in
+advance. Step 6 initialises the embeddings with GloVe vectors \cite{pennington2014} which imports outside knowledge, so it is reported separately as \emph{LSTM + GloVe}.
+
+%=====================================================================
+\section{Fine-Tuned BERT}
+%=====================================================================
+BERT \cite{devlin2019} is a 12-layer Transformer encoder (hidden size 768, 110 million parameters)
+pretrained on 3.3 billion words by masked language modelling. Each layer applies multi-head
+self-attention,
+\begin{equation}
+\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V,
+\end{equation}
+so every token's representation depends on the whole sentence in both directions. A new two-class head
+(dropout and a linear layer on the \texttt{[CLS]} vector) was added and all weights fine-tuned with AdamW
+(weight decay 0.01), 10\% linear warm-up followed by linear decay, gradient clipping at 1.0, and at most
+four epochs, keeping the epoch with the lowest validation loss. The WordPiece tokenizer produces no
+unknown tokens (against about 12\% for the LSTM), and the longest sentence has 44 pieces, so a maximum
+length of 64 with dynamic padding truncates nothing.
+
+Six settings (learning rate $\in\{2,3,5\}\times10^{-5}$, batch size $\in\{16,32\}$) were each run with three
+seeds. Every setting averages 91.6--92.9\% validation accuracy, a spread of two sentences; the rule picks
+$5\times10^{-5}$ with batch 32. After a single epoch BERT already reaches 91.3\% validation accuracy, and
+epoch 3 (validation loss 0.252) is kept. The reported model uses seed 42, fixed in advance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{c_bert_curves.png}
+\caption{BERT training curves for the reported run (seed 42).}
+\end{figure}
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{All models on the test set}
+
+\begin{table}[H]
+\centering\small
+\caption{Test results on the same 150 sentences. CI = 95\% bootstrap interval (2,000 resamples).
+FP = negative predicted positive, FN = positive predicted negative.}
+\label{tab:results}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Model & Parameters & Accuracy & 95\% CI & F1 & AUC & FP & FN \\
+\midrule
+BERT (fine-tuned)        & 110 M   & \textbf{94.0} & 90.0--97.3 & \textbf{0.940} & \textbf{0.972} & 3  & 6  \\
+Logistic Regression      & 1,949   & 84.7 & 78.7--90.0 & 0.846 & 0.913 & 7  & 16 \\
+Linear SVM               & 1,949   & 83.3 & 77--89     & 0.833 & 0.909 & 9  & 16 \\
+Naive Bayes              & 3,896   & 82.0 & 75--88     & 0.820 & 0.892 & 15 & 12 \\
+LSTM + GloVe (extra)     & 632 k   & 80.0 & 73--86     & 0.800 & 0.869 & 12 & 18 \\
+LSTM from scratch        & 632 k   & 76.0 & 69--83     & 0.760 & 0.821 & 16 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{c_report_roc_and_accuracy.png}
+\caption{ROC curves and test accuracy with 95\% bootstrap intervals for all models.}
+\end{figure}
+
+The models form three groups. BERT is clearly on top. The three Bag of Words classifiers form one block
+with almost identical intervals, and \emph{LSTM + GloVe} sits at its lower edge. The LSTM trained from
+scratch is the weakest model, with the most errors of both kinds. The error profiles differ inside the
+classical block: Naive Bayes leans positive, while Logistic Regression and the SVM lean negative and
+therefore miss fewer complaints (negative recall 0.91 and 0.88 against 0.80).
+
+\subsection{Paired significance tests}
+Because all models classify the same sentences, differences were tested with McNemar's exact test, which
+uses only the $n_{01}+n_{10}$ sentences on which two models disagree:
+\begin{equation}
+p = 2\,P\bigl(\operatorname{Bin}(n_{01}+n_{10},\, 0.5) \le \min(n_{01}, n_{10})\bigr),
+\end{equation}
+with Holm's step-down correction for the 15 pairs.
+
+\begin{table}[H]
+\centering\small
+\caption{Selected pairwise McNemar tests. $n_A$ = sentences only model A gets right, $n_B$ = only B.}
+\label{tab:mcnemar}
+\begin{tabular}{llrrrrr}
+\toprule
+Model A & Model B & $\Delta$ acc.\ (pp) & $n_A$ & $n_B$ & $p$ & Holm $p$ \\
+\midrule
+BERT & LSTM from scratch   & $+18.0$ & 30 & 3 & $<0.001$ & $<0.001$ \\
+BERT & LSTM + GloVe        & $+14.0$ & 24 & 3 & $<0.001$ & 0.001 \\
+BERT & Naive Bayes         & $+12.0$ & 22 & 4 & $<0.001$ & 0.007 \\
+BERT & SVM                 & $+10.7$ & 19 & 3 & $<0.001$ & 0.010 \\
+BERT & Logistic Regression & $+9.3$  & 17 & 3 & 0.003    & 0.028 \\
+\midrule
+Logistic Regression & LSTM from scratch & $+8.7$ & 18 & 5  & 0.011 & 0.106 \\
+Logistic Regression & Naive Bayes       & $+2.7$ & 11 & 7  & 0.481 & 1.000 \\
+Logistic Regression & SVM               & $+1.3$ & 6  & 4  & 0.754 & 1.000 \\
+SVM & Naive Bayes                       & $+1.3$ & 12 & 10 & 0.832 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only the comparisons with BERT survive the correction. Among the other five models no difference is
+significant; the largest gap, Logistic Regression against the LSTM from scratch, has $p=0.011$ alone but
+0.11 after correction. For the three classical models together, Cochran's $Q$ gives $p = 0.62$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{c_report_pairwise_tests.png}
+\caption{Pairwise accuracy differences (row minus column); stars mark Holm-corrected significance.}
+\end{figure}
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\subsection{Where the models fail}
+Eighty-nine of the 150 test sentences are classified correctly by all six models; they contain clear
+evaluative words. Fourteen sentences defeat all three Bag of Words models, and BERT fixes nine of them,
+while each LSTM fixes only two. The fixed sentences show what counting cannot represent:
+\begin{itemize}
+  \item \textbf{word sense}: \emph{It is cheap, and it feel and look just as cheap} (\emph{cheap} meaning
+        low quality, not low price);
+  \item \textbf{which clause carries the verdict}: the \emph{terrible \ldots\ comfortable than my last
+        Jabra} sentence of Figure~\ref{fig:shap};
+  \item \textbf{negation scope}: \emph{No shifting, no bubbling, no peeling \ldots\ I couldn't be more
+        happier} (negated defects mean praise);
+  \item \textbf{pragmatics and spelling}: \emph{The delivery was on time}, \emph{Highy recommended}.
+\end{itemize}
+Five sentences are wrong for all six models: the idiom \emph{You can't beat the price on these}, three
+statements that praise without a positive word and need world knowledge, and \emph{Excellent starter
+wireless headset}, which is labelled negative and is most likely an annotation error.
+
+\subsection{Is a more complex model better?}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{c_report_accuracy_vs_size.png}
+\caption{Test accuracy against the number of parameters (log scale).}
+\label{fig:size}
+\end{figure}
+
+Complexity alone does not pay on this dataset (Figure~\ref{fig:size}). From Logistic Regression (1,949
+weights) to the LSTM trained from scratch (632 thousand, about 300 times as many), accuracy falls by
+8.7\pp. The LSTM must learn word meanings from 700 sentences in which most words occur once, while a Bag
+of Words model only counts, and in sentences of about ten words one or two evaluative words usually
+decide. Word order did not help even where it should: on the 35 test sentences containing a negation,
+the LSTM is right 80.0\% of the time and the Bag of Words models 85.7\%.
+
+The same LSTM with GloVe initialisation gains 4\pp\ without any change of architecture, and BERT, which
+brings the most prior knowledge, is the only model that clearly beats the simple ones, despite seeing 150
+fewer labelled sentences. A more complex model is better \emph{only if there is enough data or enough
+prior knowledge to fill its capacity}.
+
+\subsection{Cost and interpretability}
+The classical models train in seconds on a laptop, and every prediction is a sum of word weights that SHAP
+explains exactly. The SVM's score also serves as a confidence measure: 20 of its 25 test errors fall
+inside the margin ($|f(\mathbf{x})|<1$), and outside it the model is right 93\% of the time. BERT needs a
+GPU for practical fine-tuning, predicts more slowly, and is overconfident (five of its nine errors have
+over 95\% confidence). For deployment the choice is a trade-off: BERT for the highest accuracy, Logistic
+Regression for a cheap, fully explainable model that catches 91\% of complaints.
+
+%=====================================================================
+\section{Limitations and Future Work}
+%=====================================================================
+\begin{itemize}
+  \item \textbf{Small test set.} One sentence is 0.67\pp\ and confidence intervals are about $\pm6$\pp, so
+        differences among the five non-BERT models cannot be resolved.
+  \item \textbf{Validation reuse.} The 150 validation sentences chose preprocessing, hyperparameters and
+        epochs, so validation scores are optimistic (for the LSTM, $+3.7$\pp\ on validation became
+        $+2.1$\pp\ on test). Test scores are unaffected.
+  \item \textbf{One seed per neural model.} The LSTM's test accuracy varies by about 6\pp\ across seeds.
+  \item \textbf{Data quality and scope.} At least one label is probably wrong, three test sentences have
+        near-duplicates in training, neutral sentences were removed, and all sentences come from one
+        product domain.
+\end{itemize}
+Future work: nested cross-validation and several seeds for every neural model; the IMDb and Yelp parts of
+the same dataset to test transfer across domains; a model pretrained or further pretrained on product
+reviews; calibration by temperature scaling (BERT) or Platt scaling (Naive Bayes) with a threshold chosen
+on validation to catch more complaints; explanations for BERT; and re-annotation of the sentences that all
+models get wrong.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+Under one shared protocol with a single use of the test set and paired tests, we found:
+\begin{enumerate}
+  \item Preprocessing matters at the margin, and defaults can hurt: removing stop words deletes negations,
+        while negation marking is a small, consistent improvement.
+  \item Naive Bayes, Logistic Regression and a linear SVM perform the same (82--85\%). They differ in
+        error profile and probability quality, and share the limit of the Bag of Words representation.
+  \item An LSTM trained from scratch is worse (76\%) despite 300 times more parameters; pretrained word
+        vectors close half of the gap.
+  \item Fine-tuned BERT reaches 94.0\% accuracy and AUC 0.972, significantly better than every other
+        model, and fixes nine of the fourteen sentences that defeat all Bag of Words models.
+\end{enumerate}
+On small datasets, what a model already knows about language matters more than how complex it is.
+
+%=====================================================================
+\section*{Team Contributions}
+\addcontentsline{toc}{section}{Team Contributions}
+%=====================================================================
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Member & Work \\
+\midrule
+Xhoi Ikonomi & Data analysis, cleaning, split and protocol, tokenizer, negation marking and preprocessing
+ablation (notebook 01); linear SVM (notebook 04); LSTM from scratch and GloVe extra (notebook 05). \\
+Parashqevi Klimi & Multinomial Naive Bayes and Logistic Regression, hyperparameter tuning, SHAP method,
+error categories (notebooks 02 and 03). \\
+Fabjan Lika & BERT fine-tuning (notebook 06); comparison of all models, paired tests and final report
+notebook (notebook 07). \\
+\bottomrule
+\end{tabularx}
+
+\begin{thebibliography}{9}\small
+\bibitem{kotzias2015} D.~Kotzias, M.~Denil, N.~de Freitas, P.~Smyth.
+  From group to individual labels using deep features. \emph{KDD}, 2015.
+\bibitem{das2001} S.~Das, M.~Chen. Yahoo! for Amazon: Extracting market sentiment from stock message
+  boards. \emph{Asia Pacific Finance Association Annual Conference}, 2001.
+\bibitem{pang2002} B.~Pang, L.~Lee, S.~Vaithyanathan. Thumbs up? Sentiment classification using machine
+  learning techniques. \emph{EMNLP}, 2002.
+\bibitem{nadeau2003} C.~Nadeau, Y.~Bengio. Inference for the generalization error.
+  \emph{Machine Learning}, 52(3):239--281, 2003.
+\bibitem{lundberg2017} S.~M.~Lundberg, S.-I.~Lee. A unified approach to interpreting model predictions.
+  \emph{NeurIPS}, 2017.
+\bibitem{hochreiter1997} S.~Hochreiter, J.~Schmidhuber. Long short-term memory.
+  \emph{Neural Computation}, 9(8):1735--1780, 1997.
+\bibitem{pennington2014} J.~Pennington, R.~Socher, C.~D.~Manning. GloVe: Global vectors for word
+  representation. \emph{EMNLP}, 2014.
+\bibitem{devlin2019} J.~Devlin, M.-W.~Chang, K.~Lee, K.~Toutanova. BERT: Pre-training of deep
+  bidirectional Transformers for language understanding. \emph{NAACL}, 2019.
+\end{thebibliography}
+
+\end{document}
