@@ -103,6 +103,46 @@ Noise & 100 sentences contain HTML tags; 3 test sentences have a near-duplicate 
 \label{fig:length}
 \end{figure}
 
+The vocabulary is dominated by a few words and a long tail. Figure~\ref{fig:zipf} shows that word
+frequency falls almost exactly as the inverse of rank (Zipf's law, fitted slope $-0.99$), so most word
+types are seen only once or twice and every model must cope with very sparse evidence.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{b_zipf.png}
+\caption{Rank-frequency plot of the training vocabulary on log-log axes. The flat steps at the bottom
+right are the many words that occur once, twice or three times.}
+\label{fig:zipf}
+\end{figure}
+
+Figure~\ref{fig:topwords} compares the most frequent words per class with and without stop words. With
+all words kept, both classes are topped by the same function words, but \emph{not} and \emph{n't} appear
+only in the negative list. After stop word removal the content words separate the classes (\emph{great},
+\emph{good}, \emph{works} against \emph{battery}, \emph{service}, \emph{poor}), yet \emph{not} has
+disappeared, because it is on scikit-learn's stop list.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{b_top_words.png}
+\caption{Most frequent words per class in the training split, with all words (left pair) and with
+English stop words removed (right pair).}
+\label{fig:topwords}
+\end{figure}
+
+Raw frequency mixes frequent and informative words. The weighted log-odds ratio with an informative
+Dirichlet prior (Figure~\ref{fig:logodds}) ranks words by how strongly they separate the classes while
+correcting for frequency. \emph{not} is the most negative word in the whole vocabulary and \emph{n't} is
+fourth, which is the first piece of evidence for the tokenizer and negation choices of
+Section~\ref{sec:repr}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{b_log_odds_words.png}
+\caption{Most discriminative words in the training split (weighted log-odds, Dirichlet prior,
+$z$-scores). Negative values point to the negative class.}
+\label{fig:logodds}
+\end{figure}
+
 %=====================================================================
 \section{Data Preparation and Protocol}
 %=====================================================================
@@ -117,8 +157,17 @@ nothing from the data, applying them before the split causes no leakage.
 
 \subsection{Split and training protocol}
 The data were split once, with stratification and \texttt{random\_state=42}, into 700 training, 150
-validation and 150 test sentences. Every model uses this frozen split. The classical models follow a
-five-step protocol:
+validation and 150 test sentences. Every model uses this frozen split, and stratification keeps the
+classes exactly balanced in every part (Figure~\ref{fig:classes}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{b_class_distribution.png}
+\caption{Class distribution of the full dataset (left) and of each split (right).}
+\label{fig:classes}
+\end{figure}
+
+The classical models follow a five-step protocol:
 \begin{enumerate}
   \item fit the vectorizer and a model for each candidate hyperparameter on the training split;
   \item keep the hyperparameter with the best validation accuracy (ties broken by validation log loss
@@ -132,6 +181,7 @@ rather than 850 sentences. This favours the classical models, which makes BERT's
 
 %=====================================================================
 \section{Representation for the Classical Models}
+\label{sec:repr}
 %=====================================================================
 \subsection{Bag of Words and tokenisation}
 A Bag of Words represents each sentence as a vector of word counts over a fixed vocabulary, ignoring
@@ -230,7 +280,16 @@ The learned weights are sensible (\emph{works}, \emph{great}, \emph{excellent} p
 \emph{worst}, \texttt{NEG\_work} negative) but include spurious brand cues such as \emph{jabra}, which
 happens to appear only in praise. Positive weights reach 3.3 and negative only 2.2: negative sentiment
 is spread over many rare words, which smoothing shrinks, so Naive Bayes tends to overlook negative
-evidence and makes more false positives.
+evidence and makes more false positives. Five of the fifteen strongest negative features carry the
+\texttt{NEG\_} prefix (Figure~\ref{fig:nbweights}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{a_nb_top_features.png}
+\caption{Naive Bayes word weights $\log\theta_{+w} - \log\theta_{-w}$, the 15 strongest in each direction
+among words seen at least three times.}
+\label{fig:nbweights}
+\end{figure}
 
 \subsection{Logistic Regression}
 Logistic Regression is discriminative. It models $P(+\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x}+b)$
@@ -249,6 +308,27 @@ validation log loss selects L2 with $C=1$. With L1, $C=1$ keeps only 126 of 1,72
 \centering
 \includegraphics[width=\textwidth]{a_lr_C_tuning.png}
 \caption{Logistic Regression: L2 and L1 paths and the number of words with non-zero weight.}
+\end{figure}
+
+The selected model's strongest words (Figure~\ref{fig:lrweights}) overlap heavily with those of Naive
+Bayes, but the spurious brand cue is gone from the top of the list and the weights are smaller and more
+even, because L2 shrinks every weight and correlated words share credit. Across the whole vocabulary the
+two models rank words similarly (Spearman correlation 0.82, Figure~\ref{fig:lrnb}); they disagree mostly
+on rare words, which Naive Bayes trusts more.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{a_lr_top_features.png}
+\caption{Logistic Regression weights (L2, $C=1$), the 15 strongest in each direction.}
+\label{fig:lrweights}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{a_lr_vs_naive_bayes.png}
+\caption{Naive Bayes against Logistic Regression: ROC curves on the same test set (left) and word weights
+of the two models plotted against each other (right).}
+\label{fig:lrnb}
 \end{figure}
 
 \subsection{Linear Support Vector Machine}
@@ -277,8 +357,40 @@ hard-margin SVM. An RBF kernel (best of 16 settings) and row normalisation score
 neither significantly, so the linear kernel was kept, which also allows exact SHAP explanations.
 Probabilities were obtained by Platt scaling on five-fold out-of-fold scores,
 $P(+\mid\mathbf{x}) = \sigma(2.36\, f(\mathbf{x}) - 0.13)$, which leaves the ranking and the AUC unchanged.
+Figure~\ref{fig:platt} shows that the fitted sigmoid follows the observed share of positive sentences in
+each score bin, and that the out-of-fold scores of the two classes overlap mainly between $-1$ and $1$,
+inside the margin.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{b_svm_platt.png}
+\caption{Platt scaling for the SVM: fitted sigmoid against the observed share of positives per score bin
+(left) and out-of-fold SVM scores on training plus validation by true class (right).}
+\label{fig:platt}
+\end{figure}
+
+The SVM's strongest words (Figure~\ref{fig:svmweights}) are again evaluative, with a few rare but
+decisive words such as \emph{beware}, \emph{infuriating} and \emph{worthwhile} that only a margin-based
+model pushes to the top. Its weights are almost a rescaled copy of Logistic Regression's
+(Figure~\ref{fig:lrsvm}), as expected from two linear models that differ only in the loss.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{b_svm_top_features.png}
+\caption{Linear SVM weights ($C=3$), the 15 strongest in each direction.}
+\label{fig:svmweights}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{b_svm_classical_comparison.png}
+\caption{The three classical models: ROC curves on the test set (left) and Logistic Regression against
+SVM word weights (right).}
+\label{fig:lrsvm}
+\end{figure}
 
 \subsection{Explaining predictions with SHAP}
+\label{sec:shap}
 SHAP \cite{lundberg2017} splits one prediction into additive contributions, one per word. For a linear
 model with an empty sentence as reference, the Shapley values are exact and reduce to count times weight:
 \begin{equation}
@@ -298,8 +410,74 @@ comfortable than my last Jabra (which I HATED!!!}). Many small positive cues out
 Figure~\ref{fig:shap} shows a typical failure. Naive Bayes assigns $P(+) = 0.987$ because
 \emph{comfortable} ($+2.31$) and the brand \emph{Jabra} ($+1.65$) outweigh \emph{terrible} ($-1.57$), while
 \emph{HATED} never occurs in training and counts for nothing. Logistic Regression makes the same mistake
-with only 66\% confidence, because L2 shrinks the spurious cues (\emph{jabra} $1.65 \to 0.44$). The root
-cause is shared: a Bag of Words cannot see which clause carries the verdict.
+with only 66\% confidence, because L2 shrinks the spurious cues (\emph{jabra} $1.65 \to 0.44$). The SVM
+is barely wrong ($f = 0.17$, $P = 0.56$), with \emph{comfortable} and \emph{than} again the strongest
+positive pushes (Figure~\ref{fig:shap570}). The root cause is shared: a Bag of Words cannot see which
+clause carries the verdict.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{a_lr_shap_waterfall.png}
+\caption{Logistic Regression, log-odds 0.68.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{b_svm_shap_waterfall_shared.png}
+\caption{Linear SVM, score 0.17.}
+\end{subfigure}
+\caption{SHAP waterfalls for the same false positive as Figure~\ref{fig:shap}, explained by the other two
+classical models.}
+\label{fig:shap570}
+\end{figure}
+
+The most confident false positive of all three models is the same sentence, \emph{Excellent starter
+wireless headset}, labelled negative (Figure~\ref{fig:shap354}). Every word it contains pushes toward
+positive and \emph{excellent} does most of the work; the three models differ only in how far they let
+one word move the score. Read without the label, the sentence sounds positive, so this is most likely an
+annotation error, which at 150 test sentences costs 0.67\pp.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{a_nb_shap_waterfall_most_confident.png}
+\caption{Naive Bayes, log-odds 4.38.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{a_lr_shap_waterfall_most_confident.png}
+\caption{Logistic Regression, 2.28.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{b_svm_shap_waterfall.png}
+\caption{SVM score 1.33 ($P=0.95$).}
+\end{subfigure}
+\caption{SHAP waterfalls of the most confident false positive, \emph{Excellent starter wireless
+headset}, for the three classical models.}
+\label{fig:shap354}
+\end{figure}
+
+Force plots show the same SHAP values on one horizontal axis: red words push the score up from the
+base value, blue words push it down, and the bold number is the model's output
+(Figures~\ref{fig:force570} and~\ref{fig:force354}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{a_nb_shap_force.png}\\[2pt]
+\includegraphics[width=\textwidth]{a_lr_shap_force.png}\\[2pt]
+\includegraphics[width=\textwidth]{b_svm_shap_force_shared.png}
+\caption{Force plots of the false positive \emph{My experience was terrible \ldots\ Jabra (which I
+HATED!!!}: Naive Bayes, log-odds 4.31 (top), Logistic Regression, 0.68 (middle), SVM score 0.16 (bottom).}
+\label{fig:force570}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{a_nb_shap_force_most_confident.png}\\[2pt]
+\includegraphics[width=\textwidth]{a_lr_shap_force_most_confident.png}\\[2pt]
+\includegraphics[width=\textwidth]{b_svm_shap_force.png}
+\caption{Force plots of the most confident false positive, \emph{Excellent starter wireless headset}:
+Naive Bayes (top), Logistic Regression (middle), SVM (bottom).}
+\label{fig:force354}
+\end{figure}
 
 %=====================================================================
 \section{LSTM Trained from Scratch}
@@ -309,7 +487,18 @@ The vocabulary was built on the training split only (1,481 words plus \texttt{<P
 \texttt{<UNK>}=1). Sequences were padded to the required length of 165, although the median sentence has
 about 12 tokens, so 92.7\% of each input is padding. Each token id is embedded, an LSTM updates its hidden
 state word by word, and a linear layer produces one logit trained with \texttt{BCEWithLogitsLoss} and
-Adam (learning rate $10^{-3}$, batch 32). The LSTM cell \cite{hochreiter1997} is
+Adam (learning rate $10^{-3}$, batch 32). Figure~\ref{fig:lstmlen} shows how little of the required
+length the sentences use.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{b_lstm_lengths.png}
+\caption{True token lengths of the training sentences against the required sequence length of 165.
+Everything to the right of the bars is padding.}
+\label{fig:lstmlen}
+\end{figure}
+
+The LSTM cell \cite{hochreiter1997} is
 \begin{align}
 \mathbf{f}_t &= \sigma(W_f[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_f), &
 \mathbf{i}_t &= \sigma(W_i[\mathbf{h}_{t-1},\mathbf{x}_t] + \mathbf{b}_i), &
@@ -322,6 +511,20 @@ Adam (learning rate $10^{-3}$, batch 32). The LSTM cell \cite{hochreiter1997} is
 Without \texttt{pack\_padded\_sequence} the model scored exactly 50\% for all ten seeds: after about 150
 identical padding steps every sentence ends in nearly the same hidden state. Packing passes each
 sentence's true length, so the final state comes from its last real word.
+
+Even with packing, the lecture model learns mostly from the end of a sentence. Following one mini batch
+through backpropagation, the gradient that reaches each word's embedding from the final hidden state
+decays quickly toward the start of the sentence (Figure~\ref{fig:bptt}): the last few words receive
+almost all of it. This vanishing gradient is the motivation for the bidirectional reading and max
+pooling tested in the ablation below.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{b_lstm_bptt_gradient.png}
+\caption{Norm of the gradient of the loss with respect to each word's embedding, lecture model after one
+update, for one training sentence.}
+\label{fig:bptt}
+\end{figure}
 
 \subsection{Overfitting of the lecture configuration}
 The lecture configuration (128 thousand parameters, 20 epochs) reaches 100\% training accuracy by about
@@ -372,6 +575,27 @@ out = out.masked_fill(~mask.unsqueeze(-1), float("-inf"))  # padding never wins
 pooled = out.max(dim=1).values  # max per unit
 \end{lstlisting}
 With this change, the share of gradient reaching the first half of a sentence rose from 39\% to 63\%.
+Regularisation also changes the shape of training. The model after step 4 overfits far more slowly than
+the lecture model, and its lowest validation loss comes at a median epoch of 16 instead of about 4
+(Figure~\ref{fig:lstmstep4}). With GloVe initialisation the network starts from meaningful word vectors,
+reaches higher validation accuracy within two epochs and is best at a median epoch of 7
+(Figure~\ref{fig:lstmglove}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{b_lstm_curves_step4.png}
+\caption{Learning curves after step 4 (regularised bidirectional LSTM with max pooling), mean and range
+over 10 seeds. The dotted line marks the median epoch of the lowest validation loss.}
+\label{fig:lstmstep4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{b_lstm_curves_glove.png}
+\caption{Learning curves with GloVe initialisation (step 6, extra), mean and range over 10 seeds.}
+\label{fig:lstmglove}
+\end{figure}
+
 The selected configuration (step 5, 632 thousand parameters) was evaluated with seed 0, fixed in
 advance. Step 6 initialises the embeddings with GloVe vectors \cite{pennington2014} which imports outside knowledge, so it is reported separately as \emph{LSTM + GloVe}.
 
@@ -389,11 +613,30 @@ so every token's representation depends on the whole sentence in both directions
 (weight decay 0.01), 10\% linear warm-up followed by linear decay, gradient clipping at 1.0, and at most
 four epochs, keeping the epoch with the lowest validation loss. The WordPiece tokenizer produces no
 unknown tokens (against about 12\% for the LSTM), and the longest sentence has 44 pieces, so a maximum
-length of 64 with dynamic padding truncates nothing.
+length of 64 with dynamic padding truncates nothing (Figure~\ref{fig:berttok}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{c_bert_token_lengths.png}
+\caption{Sentence length in WordPiece tokens, including \texttt{[CLS]} and \texttt{[SEP]}, training
+split. The dashed line is the maximum length of 64.}
+\label{fig:berttok}
+\end{figure}
 
 Six settings (learning rate $\in\{2,3,5\}\times10^{-5}$, batch size $\in\{16,32\}$) were each run with three
 seeds. Every setting averages 91.6--92.9\% validation accuracy, a spread of two sentences; the rule picks
-$5\times10^{-5}$ with batch 32. After a single epoch BERT already reaches 91.3\% validation accuracy, and
+$5\times10^{-5}$ with batch 32 (Figure~\ref{fig:berttune}). The seed spread inside one setting is as large
+as the gap between settings, so BERT is not sensitive to these hyperparameters here.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{c_bert_tuning.png}
+\caption{BERT validation accuracy for the six learning rate and batch size settings. Dots are seeds 0,
+1 and 2, the line is the mean.}
+\label{fig:berttune}
+\end{figure}
+
+After a single epoch BERT already reaches 91.3\% validation accuracy, and
 epoch 3 (validation loss 0.252) is kept. The reported model uses seed 42, fixed in advance.
 
 \begin{figure}[H]
@@ -437,6 +680,101 @@ with almost identical intervals, and \emph{LSTM + GloVe} sits at its lower edge.
 scratch is the weakest model, with the most errors of both kinds. The error profiles differ inside the
 classical block: Naive Bayes leans positive, while Logistic Regression and the SVM lean negative and
 therefore miss fewer complaints (negative recall 0.91 and 0.88 against 0.80).
+
+\subsection{Per-model diagnostics on the test set}
+Figure~\ref{fig:cms} collects the confusion matrices of all six models. Read across, the number of
+complaints read as praise (top right cell) falls from 16 for the LSTM to 3 for BERT, while the classical
+block shows the error profiles described above.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{a_nb_confusion_matrix.png}
+\caption{Naive Bayes, 82.0\%.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{a_lr_confusion_matrix.png}
+\caption{Logistic Regression, 84.7\%.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+\includegraphics[width=\textwidth]{b_svm_confusion_matrix.png}
+\caption{Linear SVM, 83.3\%.}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[t]{0.62\textwidth}\centering
+\includegraphics[width=\textwidth]{b_lstm_confusion_matrix.png}
+\caption{LSTM from scratch, 76.0\%, and LSTM + GloVe, 80.0\%.}
+\end{subfigure}
+\caption{Test set confusion matrices of the classical and recurrent models (BERT in
+Figure~\ref{fig:berttest}). Rows are true labels, columns predictions.}
+\label{fig:cms}
+\end{figure}
+
+The ROC curves and the predicted probabilities by true class show how each model ranks and how
+confident it is (Figures~\ref{fig:rocnb} to~\ref{fig:roclstm}). Naive Bayes ranks well but piles its
+probabilities at 0 and 1: 51\% of its test predictions are below 0.05 or above 0.95, a consequence of the
+independence assumption counting related words twice. Logistic Regression's probabilities are much
+calmer (15\% extreme). The SVM's raw scores show that most errors sit inside the margin. The LSTM from
+scratch places a group of negative sentences at confident positive probabilities, which no threshold can
+separate from the correct ones; this is why its AUC (0.821) is lower than its accuracy suggests.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{a_nb_roc.png}
+\caption{Naive Bayes: ROC curve with the 0.5 threshold marked (left) and predicted $P(+)$ by true class
+(right).}
+\label{fig:rocnb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{a_lr_roc.png}
+\caption{Logistic Regression: ROC curve (left) and predicted $P(+)$ by true class (right).}
+\label{fig:roclr}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{b_svm_roc.png}
+\caption{Linear SVM: ROC curve (left) and raw scores $f(\mathbf{x})$ by true class with the margin
+$|f(\mathbf{x})|<1$ shaded (right).}
+\label{fig:rocsvm}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{b_lstm_roc.png}
+\caption{LSTM: ROC curves of the from scratch and GloVe models (left) and predicted $P(+)$ of the from
+scratch model by true class (right).}
+\label{fig:roclstm}
+\end{figure}
+
+BERT's test results are in Figure~\ref{fig:berttest}. Its ROC curve rises almost vertically: at a false
+positive rate of about 0.01 it already finds over 90\% of the positive sentences. Figure~\ref{fig:rocneural}
+puts BERT, the SVM and the two LSTMs on one plot, and Figure~\ref{fig:bertconf} shows the price of its
+accuracy: almost every prediction, right or wrong, has a confidence above 0.95.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{c_bert_test_evaluation.png}
+\caption{BERT on the test set: confusion matrix (left) and ROC curve (right).}
+\label{fig:berttest}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{c_roc_all_models.png}
+\caption{ROC curves of BERT, the SVM and both LSTMs on the shared test set.}
+\label{fig:rocneural}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{c_bert_confidence.png}
+\caption{Confidence of BERT's test predictions, $\max(P(+), P(-))$, for correct and wrong predictions.}
+\label{fig:bertconf}
+\end{figure}
 
 \subsection{Paired significance tests}
 Because all models classify the same sentences, differences were tested with McNemar's exact test, which
@@ -523,7 +861,7 @@ The classical models train in seconds on a laptop, and every prediction is a sum
 explains exactly. The SVM's score also serves as a confidence measure: 20 of its 25 test errors fall
 inside the margin ($|f(\mathbf{x})|<1$), and outside it the model is right 93\% of the time. BERT needs a
 GPU for practical fine-tuning, predicts more slowly, and is overconfident (five of its nine errors have
-over 95\% confidence). For deployment the choice is a trade-off: BERT for the highest accuracy, Logistic
+over 95\% confidence, Figure~\ref{fig:bertconf}). For deployment the choice is a trade-off: BERT for the highest accuracy, Logistic
 Regression for a cheap, fully explainable model that catches 91\% of complaints.
 
 %=====================================================================
