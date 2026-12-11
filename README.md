@@ -53,7 +53,8 @@ an LSTM trained from scratch and a fine tuned BERT, all on the same frozen train
 ## Quick look without installing anything
 
 1. **Report:** open `report/report.pdf`.
-2. **Presentation:** open `presentation/Amazon_Review_Sentiment_Classification.pdf`.
+2. **Presentation:** open `presentation/Amazon_Review_Sentiment_Classification.pdf`. The PDF is 52 MB, too large
+   for an email attachment, so the emailed submission leaves it out and shares it as a OneDrive link instead.
 3. **Notebooks:** every notebook is saved fully executed, so all tables, figures and printed results
    are visible by just opening it in Jupyter, VS Code, or on GitHub. No run is needed to read them.
 
